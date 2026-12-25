@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="windows-1252"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caption Studio</title>
+<style>
+:root{--bg:#f3f1f7;--ink:#1d1a2b;--mut:#6b6880;--line:#dcd8e8;--acc:#5b2a86;--ok:#2e9e5b;--chk:#d98a0b;--bad:#cf3a3a;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.35 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:10px 16px;background:#2a1f3d;color:#fff;display:flex;gap:12px;align-items:baseline}
+header h1{font-size:17px;margin:0;font-weight:600}header span{opacity:.7;font-size:12px}
+main{display:grid;grid-template-columns:330px 392px 1fr;gap:12px;padding:12px;align-items:start}
+@media(max-width:1250px){main{grid-template-columns:330px 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.card h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+label{display:block;font-size:12px;color:var(--mut);margin:6px 0 2px}
+input[type=text],input[type=number],textarea,select{width:100%;font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+textarea{height:210px;direction:rtl;font-family:'JNstudio',serif;font-size:20px;line-height:1.9;resize:vertical}
+input[type=color]{width:44px;height:26px;padding:0;border:1px solid var(--line);border-radius:5px;background:none}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.row.n>*{flex:none}
+button{font:inherit;padding:6px 11px;border-radius:7px;border:1px solid #b9b3cf;background:#f1eef9;cursor:pointer;color:var(--ink)}
+button:hover{background:#e6e1f5}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.pri:hover{background:#4a2070}
+button:disabled{opacity:.45;cursor:default}
+small,.hint{color:var(--mut);font-size:12px}
+#stage{position:sticky;top:8px}
+#prev{width:360px;height:640px;display:block;border:1px solid var(--line);border-radius:6px;background:#ddd}
+#bar{height:8px;background:#e3dff0;border-radius:4px;overflow:hidden;margin:6px 0}#barf{height:100%;width:0;background:var(--acc);transition:width .15s}
+#status{font-size:12px;min-height:18px;color:var(--mut)}
+#wavewrap{position:relative}#wave{width:100%;height:150px;display:block;background:#fbfaff;border:1px solid var(--line);border-radius:6px;cursor:crosshair}
+#lines{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ln{display:grid;grid-template-columns:34px 112px 78px 1fr;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid #eee;background:#fff}
+.ln:last-child{border-bottom:0}.ln.sel{background:#efe9fb;outline:2px solid var(--acc);outline-offset:-2px}
+.ln .n{color:var(--mut);font-size:12px}
+.ln .tm{display:flex;gap:2px}.ln .tm input{width:72px;padding:3px 4px;font-variant-numeric:tabular-nums}
+.ln .tm button{padding:1px 6px}
+.ln .tx{direction:rtl;font:21px/1.7 'JNstudio',serif;text-align:right}
+.ln .tx small{display:block;direction:ltr;text-align:left;font:11px/1.3 system-ui}
+.ln .bd{font-size:11px;font-weight:600;text-align:center;border-radius:10px;padding:2px 4px;white-space:nowrap}
+.bd.ok{background:#dff3e6;color:#17683a}.bd.chk{background:#fdebc9;color:#8a5600}.bd.bad{background:#fbd9d9;color:#9b1c1c}.bd.na{background:#eee;color:#666}
+.ln.man .tm input{border-color:var(--acc);background:#f4efff}
+#summary{padding:8px 10px;border-radius:8px;margin-bottom:8px;font-size:13px;display:none}
+#summary.ok{display:block;background:#e3f5ea;color:#17683a}#summary.chk{display:block;background:#fff1d6;color:#7a4b00}#summary.bad{display:block;background:#fde2e2;color:#8b1717}
+kbd{background:#eee;border:1px solid #ccc;border-radius:3px;padding:0 4px;font-size:11px}
+a.dl{display:inline-block;margin-top:6px;font-weight:600}
+.note{font-size:11px;color:var(--mut);margin-top:6px}
+</style></head>
+<body>
+<header><h1>Caption Studio</h1><span>voiceover + image + script &rarr; auto-timed captions &rarr; MP4 &nbsp;|&nbsp; works offline, nothing leaves this computer &nbsp;|&nbsp; you can also drag &amp; drop the audio, image or a .txt script onto the page</span></header>
+<main>
+<section id="left">
+ <div class="card"><h2>1. Files</h2>
+  <label>Voiceover audio (WAV / MP3 / M4A)</label><input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac">
+  <label>Image</label><input id="imgFile" type="file" accept="image/*">
+  <div class="row"><div><label>Image box height (px)</label><input id="imgH" type="number" value="599" min="200" max="1400"></div>
+   <div><label>Image top Y (px)</label><input id="imgY" type="number" value="570" min="0" max="1500"></div></div>
+  <label>Crop position (vertical) <small id="cropv"></small></label><input id="cropY" type="range" min="0" max="100" value="37" style="width:100%">
+  <div class="note">Image is scaled to 860 px wide; the crop window slides up/down.</div>
+ </div>
+ <div class="card"><h2>2. Script &mdash; one caption per line</h2>
+  <textarea id="script" spellcheck="false" placeholder="Paste the Urdu script here. Each line = one caption. Lines are never re-cut."></textarea>
+  <div class="row n" style="margin-top:6px"><button id="btnAlign" class="pri">Auto-time captions</button><small id="lncount"></small></div>
+  <div id="bar" style="display:none"><div id="barf"></div></div><div id="status"></div>
+ </div>
+ <div class="card"><h2>3. Text &amp; look</h2>
+  <label>Heading</label><input id="heading" type="text" dir="rtl" style="font:20px 'JNstudio',serif">
+  <label>Credit line (bottom)</label><input id="credit" type="text" dir="rtl" style="font:20px 'JNstudio',serif">
+  <div class="row n" style="margin-top:8px;gap:14px;flex-wrap:wrap">
+   <span><label>Background</label><input id="cBg" type="color" value="#e5deef"></span>
+   <span><label>Heading</label><input id="cHead" type="color" value="#5b2a86"></span>
+   <span><label>Caption ink</label><input id="cInk" type="color" value="#150f2a"></span>
+   <span><label>Credit</label><input id="cCred" type="color" value="#4a4066"></span></div>
+  <div class="row n" style="margin-top:8px"><button id="presetLilac">Lilac (video 2)</button><button id="presetBeige">Beige (video 1)</button></div>
+  <div class="row" style="margin-top:6px"><div><label>Start trim (s)</label><input id="trim" type="number" value="0.8" step="0.05" min="0"></div>
+   <div><label>Video quality</label><select id="vq"><option value="20000000" selected>Clean (20 Mbps, ~25 MB)</option><option value="8000000">Smaller (8 Mbps, ~13 MB, fades can look blocky)</option></select></div></div>
+ </div>
+ <div class="card"><h2>4. Export</h2>
+  <button id="btnExport" class="pri" disabled>Export MP4 (1080&times;1920)</button>
+  <div id="bar2" style="height:8px;background:#e3dff0;border-radius:4px;overflow:hidden;margin:8px 0;display:none"><div id="barf2" style="height:100%;width:0;background:var(--acc)"></div></div>
+  <div id="status2" class="hint"></div>
+ </div>
+<details class="card" style="font-size:12px;color:var(--mut)"><summary style="cursor:pointer">About &amp; licences</summary>
+ <p>Everything runs inside this one file, offline. Timing = CavaAlign v1 speech model (int8, AGPL-3.0, cava-reader) run with onnxruntime-web (MIT) + a CTC aligner written for Urdu text. MP4 = browser H.264 encoder + Mediabunny (MPL-2.0); AAC audio via the browser, or @mediabunny/aac-encoder (MPL-2.0, FFmpeg libavcodec LGPL-2.1) when the browser has none. Font: Jameel Noori Nastaleeq (subset). Personal use - do not redistribute this file.</p></details>
+</section>
+<section id="stage">
+ <canvas id="prev" width="1080" height="1920"></canvas>
+ <div class="row n" style="margin-top:8px"><button id="btnPlay">&#9654; Play</button><button id="btnPlaySel">Play selected</button><small id="tcur">0.000 s</small></div>
+ <audio id="aud" preload="auto"></audio>
+</section>
+<section id="right">
+ <div id="summary"></div>
+ <div class="card"><h2>Timeline <small>(drag a marker &middot; click to seek &middot; wheel = zoom)</small></h2>
+  <div id="wavewrap"><canvas id="wave" width="1200" height="150"></canvas></div>
+  <div class="note"><kbd>&larr;</kbd><kbd>&rarr;</kbd> nudge selected start 10 ms (<kbd>Shift</kbd> 50 ms, <kbd>Alt</kbd> 1 ms) &nbsp; <kbd>&uarr;</kbd><kbd>&darr;</kbd> select line &nbsp; <kbd>Space</kbd> play/pause &nbsp; <kbd>P</kbd> play from selected line &nbsp; <kbd>O</kbd> snap selected to nearest sound onset</div>
+ </div>
+ <div id="lines"></div>
+</section>
+</main>
+<script>
+/*@BIN@*/
+</script>
+<script>
+/*@CAPCORE@*/
+</script>
+<script>
+/*@APP@*/
+</script>
+</body></html>

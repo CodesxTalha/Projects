@@ -1,0 +1,378 @@
+'use strict';
+// ===================================================================================
+//  Caption Studio - app logic (single file, offline). Aligner core = CapCore (capcore.js)
+// ===================================================================================
+const $=id=>document.getElementById(id);
+const W=1080,H=1920,FPS=30;
+const FONT='JNstudio';
+// ---------- layout calibrated against the old ffmpeg/ASS videos (libass scales the font by upem/(winAsc+winDesc)) ----------
+const LAY={capEm:64.9,headEm:99.1,credEm:30.7,asc:2570/2048,desc:900/2048,IX:110,IW:860,radius:26,
+  capBold:1.2,headBold:1.7,capWS:-9,headWS:-25,credWS:-5,maxLineW:860,fadeCap:0.09};
+const THEMES={lilac:{bg:'#e5deef',head:'#5b2a86',ink:'#150f2a',cred:'#4a4066',imgH:599,imgY:570},
+              beige:{bg:'#e1d9bb',head:'#9a3a2a',ink:'#3a2e26',cred:'#3a2e26',imgH:500,imgY:635}};
+const S={audio:null,x16:null,buf:null,img:null,lines:[],sel:0,emis:null,an:null,t0:0,t1:8,drag:null,aligned:false,fontOK:false,bgKey:''};
+const cfg=()=>({heading:$('heading').value,credit:$('credit').value,trim:Math.max(0,parseFloat($('trim').value)||0),
+  imgH:Math.max(100,parseInt($('imgH').value)||599),imgY:parseInt($('imgY').value)||0,cropY:(+$('cropY').value)/100,
+  cBg:$('cBg').value,cHead:$('cHead').value,cInk:$('cInk').value,cCred:$('cCred').value});
+const fmt=t=>t.toFixed(3);
+function status(msg,cls){const e=$('status');e.textContent=msg;e.style.color=cls==='bad'?'#b32424':cls==='ok'?'#17683a':'';}
+function hex2rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+
+// ---------- embedded binary assets (latin-1 strings, see build.py) ----------
+const CP={0x20AC:0x80,0x201A:0x82,0x0192:0x83,0x201E:0x84,0x2026:0x85,0x2020:0x86,0x2021:0x87,0x02C6:0x88,0x2030:0x89,0x0160:0x8A,0x2039:0x8B,0x0152:0x8C,0x017D:0x8E,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2013:0x96,0x2014:0x97,0x02DC:0x98,0x2122:0x99,0x0161:0x9A,0x203A:0x9B,0x0153:0x9C,0x017E:0x9E,0x0178:0x9F};
+function s2u8(s){const n=s.length,u=new Uint8Array(n);for(let i=0;i<n;i++){let c=s.charCodeAt(i);if(c>255){const m=CP[c];if(m===undefined)throw new Error('embedded data corrupt (char '+c.toString(16)+' at '+i+')');c=m}u[i]=c}return u}
+async function gunzip(u8){const r=new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')));return new Uint8Array(await r.arrayBuffer())}
+const assetCache={};
+async function asset(name){ if(!assetCache[name]){ assetCache[name]=(async()=>{ const raw=s2u8(BIN[name]); const u=BIN_RAW.includes(name)?raw:await gunzip(raw); return u})() } return assetCache[name] }
+const dec=new TextDecoder();
+async function assetText(name){return dec.decode(await asset(name))}
+
+// ---------- font ----------
+async function loadFont(){
+  const u=await asset('font'); const f=new FontFace(FONT,u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength)); await f.load(); document.fonts.add(f); S.fontOK=true;
+}
+
+// ---------- canvas drawing ----------
+const prev=$('prev'),pctx=prev.getContext('2d');
+const staticC=document.createElement('canvas');staticC.width=W;staticC.height=H;const sctx=staticC.getContext('2d');
+const layerC=document.createElement('canvas');layerC.width=W;layerC.height=260;const lctx=layerC.getContext('2d');
+let noiseTex=null;
+function makeNoise(){
+  const n=W*H;noiseTex=new Float32Array(n);let s=0x9e3779b9>>>0;const rnd=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296};
+  for(let i=0;i<n;i++)noiseTex[i]=(rnd()+rnd()+rnd()-1.5)*2*0.0235; // ~N(0, 0.0235): fine paper grain (std ~5/214 like the old texture)
+  // soft low-frequency mottling
+  const gs=64,gw=Math.ceil(W/gs)+2,gh=Math.ceil(H/gs)+2,g=new Float32Array(gw*gh);for(let i=0;i<g.length;i++)g[i]=(rnd()-.5)*0.0085*3.4;
+  for(let y=0;y<H;y++){const gy=y/gs,y0=gy|0,fy=gy-y0;for(let x=0;x<W;x++){const gx=x/gs,x0=gx|0,fx=gx-x0;
+    const a=g[y0*gw+x0],b=g[y0*gw+x0+1],c=g[(y0+1)*gw+x0],d=g[(y0+1)*gw+x0+1];noiseTex[y*W+x]+=a+(b-a)*fx+(c-a+(a-b-c+d)*fx)*fy}}
+}
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function buildStatic(){
+  const c=cfg();
+  const key=c.cBg; if(S.bgKey!==key){ if(!noiseTex)makeNoise(); const [r,g,b]=hex2rgb(c.cBg);const id=sctx.createImageData(W,H),d=id.data;
+    for(let i=0,p=0;i<W*H;i++,p+=4){const k=1+noiseTex[i];d[p]=Math.min(255,r*k+.5);d[p+1]=Math.min(255,g*k+.5);d[p+2]=Math.min(255,b*k+.5);d[p+3]=255}
+    bgImage=id;S.bgKey=key}
+  sctx.putImageData(bgImage,0,0);
+  if(S.img){ const iw=S.img.width,ih=S.img.height,IH=c.imgH,IW=LAY.IW; const visH=Math.min(ih,IH*iw/IW); const visW=iw; const maxOff=ih-visH; const sy=maxOff*c.cropY;
+    sctx.save();rrect(sctx,LAY.IX,c.imgY,IW,IH,LAY.radius);sctx.clip();sctx.imageSmoothingQuality='high';
+    sctx.drawImage(S.img,0,sy,visW,visH,LAY.IX,c.imgY,IW,IH);sctx.restore();
+  } else { sctx.save();rrect(sctx,LAY.IX,c.imgY,LAY.IW,c.imgH,LAY.radius);sctx.fillStyle='rgba(0,0,0,.08)';sctx.fill();sctx.fillStyle='rgba(0,0,0,.35)';sctx.font='36px system-ui';sctx.textAlign='center';sctx.fillText('choose an image',W/2,c.imgY+c.imgH/2);sctx.restore() }
+}
+let bgImage=null;
+function textLayer(text,em,color,bold,ws,baselineInLayer){ // draws text at full alpha into the small layer canvas
+  lctx.clearRect(0,0,W,layerC.height);lctx.save();lctx.font=em+'px '+FONT;lctx.direction='rtl';try{lctx.lang='ur'}catch(e){}
+  lctx.textAlign='center';lctx.textBaseline='alphabetic';lctx.fillStyle=color;lctx.strokeStyle=color;lctx.lineJoin='round';lctx.lineWidth=bold;
+  try{lctx.wordSpacing=ws+'px'}catch(e){}
+  lctx.fillText(text,W/2,baselineInLayer);if(bold>0)lctx.strokeText(text,W/2,baselineInLayer);lctx.restore()
+}
+function drawTextAt(ctx,text,em,color,bold,ws,baseline,alpha){
+  if(!text||alpha<=0)return; const asc=Math.round(em*1.4);
+  textLayer(text,em,color,bold,ws,asc); ctx.globalAlpha=Math.min(1,alpha); ctx.drawImage(layerC,0,0,W,Math.ceil(em*2),0,Math.round(baseline-asc),W,Math.ceil(em*2)); ctx.globalAlpha=1
+}
+function layout(c){return {headBase:c.imgY-165+LAY.asc*LAY.headEm,capBase:c.imgY+c.imgH+23+LAY.asc*LAY.capEm,credBase:H-70-LAY.desc*LAY.credEm}}
+const sentEnd=t=>/[\u06D4\u061F!?.]["'\u201D\u2019\u00BB)\s]*$/.test(t.trim());
+function captionTimes(){ // in AUDIO timeline
+  const L=S.lines,dur=S.audio?S.audio.dur:0,show=[],hide=[];
+  for(let i=0;i<L.length;i++)show[i]=L[i].start-0.05;
+  for(let i=0;i<L.length;i++){const nxt=i+1<L.length?show[i+1]:dur;
+    let h=sentEnd(L[i].text)&&L[i].end!=null?Math.min(L[i].end+0.3,nxt-0.03):nxt-0.02; hide[i]=Math.max(h,show[i]+0.15)}
+  return {show,hide}
+}
+let CT=null;
+function drawFrame(ctx,tV,opt){ // tV = video time in seconds
+  opt=opt||{};const c=opt.cfg||cfg(),lay=layout(c),D=opt.D||videoDur(),tA=tV+c.trim;
+  ctx.drawImage(staticC,0,0);
+  let ha=1,ca=1;
+  if(opt.fades){const hs=Math.max(0,0.4-c.trim),cs=Math.max(0,0.8-c.trim);
+    ha=Math.max(0,Math.min(1,(tV-hs)/0.9,(D-1.2-tV)/0.9));ca=Math.max(0,Math.min(1,(tV-cs)/0.9,(D-1.2-tV)/0.9))*0.5}
+  else ca=0.5;
+  drawTextAt(ctx,c.heading,LAY.headEm,c.cHead,LAY.headBold,LAY.headWS,lay.headBase,ha);
+  drawTextAt(ctx,c.credit,LAY.credEm,c.cCred,0,LAY.credWS,lay.credBase,ca);
+  const ct=CT||captionTimes();
+  for(let i=0;i<S.lines.length;i++){ if(tA>=ct.show[i]&&tA<ct.hide[i]){ const a=Math.min(1,(tA-ct.show[i])/LAY.fadeCap);
+      drawTextAt(ctx,S.lines[i].text.trim(),LAY.capEm,c.cInk,LAY.capBold,LAY.capWS,lay.capBase,a); break } }
+  if(opt.fades){const fb=Math.max(0,1-tV/1.0,(tV-(D-1.2))/1.2); if(fb>0){ctx.fillStyle='rgba(0,0,0,'+Math.min(1,fb)+')';ctx.fillRect(0,0,W,H)}}
+}
+const videoDur=()=>window.__D||(S.audio?Math.max(1,S.audio.dur-cfg().trim):10); // (window.__D = test hook for short exports)
+function measureLine(text){ const x=layerC.getContext('2d'); x.save(); x.font=LAY.capEm+'px '+FONT; x.direction='rtl'; try{x.wordSpacing=LAY.capWS+'px'}catch(e){} const m=x.measureText(text.trim()); const w=Math.max(m.width,(m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))+LAY.capBold; x.restore(); return w }
+
+// ---------- redraw scheduling ----------
+let needStatic=true,needFrame=true;
+function invalidate(st){ if(st)needStatic=true; needFrame=true }
+function loop(){
+  if(needStatic){ buildStatic(); needStatic=false; needFrame=true }
+  const playing=!$('aud').paused;
+  if(needFrame||playing){ CT=captionTimes(); const tA=S.audio?$('aud').currentTime:0; drawFrame(pctx,Math.max(0,tA-cfg().trim)); needFrame=false; drawWave(); $('tcur').textContent=tA.toFixed(3)+' s';
+     if(playing){ const i=lineAt(tA); if(i>=0&&i!==S.sel&&$('aud').dataset.follow==='1'){ selectLine(i,false) } } }
+  requestAnimationFrame(loop)
+}
+function lineAt(t){let r=-1;for(let i=0;i<S.lines.length;i++){if(S.lines[i].start<=t+0.02)r=i}return r}
+
+// ---------- audio loading ----------
+async function decodeFile(file){
+  const ab=await file.arrayBuffer(); const octx=new OfflineAudioContext(2,1,48000);
+  const buf=await octx.decodeAudioData(ab); return buf
+}
+async function toMono16k(buf){
+  const n=Math.ceil(buf.duration*16000); const o=new OfflineAudioContext(1,n,16000); const s=o.createBufferSource(); s.buffer=buf; s.connect(o.destination); s.start();
+  const r=await o.startRendering(); return r.getChannelData(0).slice()
+}
+async function loadAudio(file){
+  status('Decoding audio...'); S.audio=null; S.emis=null; S.aligned=false; S.lines.forEach(l=>{l.start=null;l.end=null;l.manual=false;l.anch=false;l.conf=null;l.q=null});
+  const buf=await decodeFile(file); S.buf=buf; S.x16=await toMono16k(buf);
+  S.audio={name:file.name,size:file.size,dur:buf.duration,key:file.name+'|'+file.size+'|'+buf.length};
+  const a=$('aud'); if(a.dataset.url)URL.revokeObjectURL(a.dataset.url); a.dataset.url=URL.createObjectURL(file); a.src=a.dataset.url;
+  S.an=null; S.t0=0; S.t1=Math.min(8,buf.duration); status('Audio ready: '+buf.duration.toFixed(2)+' s'); updateButtons(); invalidate(); renderAll();
+}
+async function loadImage(file){
+  const bm=await createImageBitmap(file); S.img=bm; const c=cfg();
+  // default box height: keep 599 unless the image is shorter when scaled to 860 px wide
+  const natural=Math.round(860*bm.height/bm.width); if(natural<c.imgH){ $('imgH').value=natural } invalidate(true); updateButtons()
+}
+
+// ---------- script / lines ----------
+function parseScript(){
+  const raw=$('script').value.split(/\r?\n/).map(s=>s.replace(/[\uFEFF\u200E\u200F\u202A-\u202E]/g,'').trim()).filter(s=>s.length);
+  return raw
+}
+function syncLinesFromScript(){
+  const texts=parseScript(),old=S.lines;
+  const used=new Set(); // carry over already-timed lines by text (keeps hand nudges when lines are inserted/removed/reordered)
+  S.lines=texts.map((t,i)=>{let o=old[i]&&old[i].text===t&&!used.has(old[i])?old[i]:old.find(x=>x.text===t&&!used.has(x)); if(o){used.add(o);return o} return {text:t,start:null,end:null,manual:false,anch:false,conf:null,q:null,weak:false,flags:[]}});
+  S.lines.forEach(l=>{l.width=S.fontOK?measureLine(l.text):0});
+  const over=S.lines.filter(l=>l.width>LAY.maxLineW).length; $('lncount').textContent=S.lines.length+' lines'+(over?' - '+over+' too wide!':''); $('lncount').style.color=over?'#b32424':''; S.sel=Math.min(S.sel,Math.max(0,S.lines.length-1));
+}
+function lineStatus(i){
+  const l=S.lines[i],r=[];let lvl=0;
+  if(l.width>LAY.maxLineW){r.push('Too wide: '+Math.round(l.width)+' px (max '+LAY.maxLineW+', the image width). Cut this line into two lines yourself - nothing is re-cut automatically.');lvl=2}
+  if(l.start==null)return {lvl:Math.max(lvl,3),badge:lvl?'too wide':'not timed',cls:lvl?'bad':'na',msgs:r.concat(['Not timed yet - press Auto-time captions.'])};
+  if(/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(l.text)){r.push('Contains digits - the aligner cannot hear numbers reliably (write them as words if possible). Check by ear.');lvl=Math.max(lvl,1)}
+  if(S.aligned&&!l.manual){
+    if(l.q!=null&&l.q<-2.2){r.push('Audio may not match this text here (match score '+l.q.toFixed(1)+').');lvl=2}
+    if(l.conf!=null&&l.conf<0.5){r.push('Alignment is uncertain ('+Math.round(l.conf*100)+'%).');lvl=Math.max(lvl,2)}
+    else if(l.conf!=null&&l.conf<0.85){r.push('Alignment is a bit uncertain ('+Math.round(l.conf*100)+'%).');lvl=Math.max(lvl,1)}
+    if(!l.anch&&l.weak){r.push('Starts with a vowel/\u06C1 in the middle of speech - boundary can be off by 0.1-0.25 s. Check by ear.');lvl=Math.max(lvl,1)}
+    if(i>0&&S.lines[i-1].start!=null&&l.start-S.lines[i-1].start<0.35){r.push('Very close to the previous line ('+(l.start-S.lines[i-1].start).toFixed(2)+' s).');lvl=Math.max(lvl,1)}
+  }
+  if(l.manual) return {lvl:Math.max(lvl,0),badge:lvl>=2?'check':'manual',cls:lvl>=2?'bad':'ok',msgs:r.concat(['Set by hand.'])};
+  const badge=lvl>=2?'WARN':lvl===1?'check':(l.anch?'pause \u2713':'ok');
+  const cls=lvl>=2?'bad':lvl===1?'chk':'ok';
+  return {lvl,badge,cls,msgs:r.length?r:[l.anch?'Starts right after a pause (onset measured from the audio).':'Mid-speech boundary (no pause) - normally within ~0.05 s.']}
+}
+function renderLines(){
+  const box=$('lines'); box.innerHTML='';
+  S.lines.forEach((l,i)=>{ const st=lineStatus(i); const d=document.createElement('div'); d.className='ln'+(i===S.sel?' sel':'')+(l.manual?' man':''); d.dataset.i=i;
+    d.innerHTML='<div class="n">'+(i+1)+'</div><div class="tm"><button data-a="m" title="-10 ms (Shift -50)">-</button><input value="'+(l.start==null?'':fmt(l.start))+'" data-a="t"><button data-a="p" title="+10 ms (Shift +50)">+</button></div><div class="bd '+st.cls+'">'+st.badge+'</div><div class="tx"></div>';
+    const tx=d.querySelector('.tx'); tx.textContent=l.text; const sm=document.createElement('small'); sm.textContent=st.msgs.join(' '); sm.style.color=st.lvl>=2?'#b32424':st.lvl===1?'#8a5600':'#777'; tx.appendChild(sm);
+    box.appendChild(d)});
+  summary();
+}
+function summary(){
+  const e=$('summary'); const L=S.lines; if(!L.length||L.every(l=>l.start==null&&!(l.width>LAY.maxLineW))){e.className='';return}
+  let bad=0,chk=0,over=0,nt=0;L.forEach((l,i)=>{const s=lineStatus(i);if(l.width>LAY.maxLineW)over++;if(l.start==null)nt++;else if(s.lvl>=2)bad++;else if(s.lvl===1)chk++});
+  const ok=L.length-bad-chk-nt;
+  e.className=(bad||over||nt)?'bad':chk?'chk':'ok';
+  e.innerHTML='<b>'+ok+' of '+L.length+' lines look solid</b>'+(chk?(' &middot; <b>'+chk+'</b> to check by ear'):'')+(bad?(' &middot; <b>'+bad+'</b> need attention'):'')+(nt?(' &middot; <b>'+nt+'</b> not timed yet'):'')+(over?(' &middot; <b>'+over+' too wide for the image</b> (cut them yourself - nothing is re-cut automatically)'):'')+'.';
+}
+function renderAll(){ renderLines(); invalidate() }
+function selectLine(i,seek){
+  if(i<0||i>=S.lines.length)return; S.sel=i; document.querySelectorAll('.ln').forEach(e=>e.classList.toggle('sel',+e.dataset.i===i));
+  const el=document.querySelector('.ln[data-i="'+i+'"]'); if(el){const r=el.getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight)el.scrollIntoView({block:'nearest'})}
+  const l=S.lines[i]; if(l.start!=null){ if(l.start<S.t0+0.3||l.start>S.t1-0.3){const w=S.t1-S.t0;S.t0=Math.max(0,l.start-w/2);S.t1=S.t0+w}
+    if(seek&&S.audio){$('aud').currentTime=Math.max(0,l.start+0.02)} }
+  invalidate()
+}
+function setStart(i,t,manual){
+  const l=S.lines[i]; t=Math.max(0,Math.min(S.audio?S.audio.dur:1e9,t)); l.start=Math.round(t*1000)/1000; if(manual){l.manual=true}
+  const row=document.querySelector('.ln[data-i="'+i+'"]'); if(row){const inp=row.querySelector('input');inp.value=fmt(l.start);row.classList.toggle('man',!!l.manual);const st=lineStatus(i);const bd=row.querySelector('.bd');bd.className='bd '+st.cls;bd.textContent=st.badge;const sm=row.querySelector('small');if(sm)sm.textContent=st.msgs.join(' ')}
+  summary(); invalidate()
+}
+$('lines').addEventListener('click',e=>{ const row=e.target.closest('.ln'); if(!row)return; const i=+row.dataset.i; const a=e.target.dataset.a;
+  if(a==='m'||a==='p'){ if(S.lines[i].start!=null) setStart(i,S.lines[i].start+(a==='m'?-1:1)*(e.shiftKey?0.05:0.01),true); selectLine(i,true); $('aud').currentTime=Math.max(0,S.lines[i].start-0.25); return }
+  if(e.target.tagName!=='INPUT') selectLine(i,true) });
+$('lines').addEventListener('change',e=>{ if(e.target.dataset.a==='t'){const row=e.target.closest('.ln');const v=parseFloat(e.target.value);if(!isNaN(v))setStart(+row.dataset.i,v,true)} });
+$('lines').addEventListener('focusin',e=>{const row=e.target.closest('.ln');if(row&&+row.dataset.i!==S.sel)selectLine(+row.dataset.i,false)});
+
+// ---------- waveform / timeline ----------
+const wave=$('wave'),wctx=wave.getContext('2d');
+function drawWave(){
+  const w=wave.width,h=wave.height;wctx.clearRect(0,0,w,h); wctx.fillStyle='#fbfaff';wctx.fillRect(0,0,w,h);
+  if(!S.x16){wctx.fillStyle='#999';wctx.font='14px system-ui';wctx.fillText('Load a voiceover to see the waveform',14,h/2);return}
+  const t0=S.t0,t1=S.t1,span=t1-t0,sr=16000,x=S.x16,mid=h/2+6,amp=(h-30)/2;
+  const X=t=>(t-t0)/span*w;
+  if(S.an){wctx.fillStyle='#ece9f5';for(const p of S.an.pauses){if(p.e<t0||p.s>t1)continue;wctx.fillRect(X(Math.max(p.s,t0)),0,X(Math.min(p.e,t1))-X(Math.max(p.s,t0)),h)}}
+  wctx.fillStyle='#7d6fb0';const spp=span*sr/w;
+  for(let px=0;px<w;px++){const a=Math.floor((t0+px/w*span)*sr),b=Math.min(x.length,Math.max(a+1,Math.floor(a+spp)));let mn=0,mx=0;for(let k=a;k<b;k+=Math.max(1,(spp/8)|0)){const v=x[k];if(v<mn)mn=v;if(v>mx)mx=v}
+    wctx.fillRect(px,mid-mx*amp,1,Math.max(1,(mx-mn)*amp))}
+  // ticks
+  wctx.fillStyle='#666';wctx.font='11px system-ui';const step=span>20?5:span>8?2:span>3?1:0.5;
+  for(let t=Math.ceil(t0/step)*step;t<t1;t+=step){const px=X(t);wctx.fillRect(px,h-12,1,12);wctx.fillText(t.toFixed(step<1?1:0)+'s',px+3,h-2)}
+  // markers
+  S.lines.forEach((l,i)=>{ if(l.start==null||l.start<t0-0.01||l.start>t1+0.01)return; const px=X(l.start),st=lineStatus(i);
+    wctx.strokeStyle=st.lvl>=2?'#cf3a3a':st.lvl===1?'#d98a0b':'#2e9e5b';wctx.lineWidth=i===S.sel?3:1.5;wctx.beginPath();wctx.moveTo(px,14);wctx.lineTo(px,h-12);wctx.stroke();
+    wctx.fillStyle=wctx.strokeStyle;wctx.fillRect(px,0,18+(i>=9?6:0),14);wctx.fillStyle='#fff';wctx.font='bold 11px system-ui';wctx.fillText(String(i+1),px+3,11)});
+  const ph=$('aud').currentTime; if(ph>=t0&&ph<=t1){wctx.strokeStyle='#111';wctx.lineWidth=1;wctx.beginPath();wctx.moveTo(X(ph),0);wctx.lineTo(X(ph),h);wctx.stroke()}
+  // follow playhead
+  if(!$('aud').paused&&(ph>t1-0.4||ph<t0)){const w2=t1-t0;S.t0=Math.max(0,ph-0.5);S.t1=S.t0+w2}
+}
+function wavePos(e){const r=wave.getBoundingClientRect();return {px:(e.clientX-r.left)*wave.width/r.width,t:S.t0+(e.clientX-r.left)/r.width*(S.t1-S.t0)}}
+wave.addEventListener('pointerdown',e=>{ if(!S.x16)return; const p=wavePos(e),span=S.t1-S.t0; let best=-1,bd=9e9;
+  S.lines.forEach((l,i)=>{if(l.start==null)return;const d=Math.abs((l.start-p.t)/span*wave.width);if(d<bd){bd=d;best=i}});
+  if(best>=0&&bd<=9){S.drag={i:best};selectLine(best,false);wave.setPointerCapture(e.pointerId)} else {$('aud').currentTime=Math.max(0,p.t);invalidate()} });
+wave.addEventListener('pointermove',e=>{ if(!S.drag)return; const p=wavePos(e); setStart(S.drag.i,p.t,true) });
+wave.addEventListener('pointerup',e=>{ if(S.drag){const i=S.drag.i;S.drag=null;$('aud').currentTime=Math.max(0,S.lines[i].start-0.3);invalidate()} });
+wave.addEventListener('wheel',e=>{ if(!S.x16)return; e.preventDefault(); const p=wavePos(e); const span=S.t1-S.t0;
+  if(e.shiftKey){const d=(e.deltaY>0?1:-1)*span*0.2;S.t0=Math.max(0,S.t0+d);S.t1=S.t0+span}
+  else{const f=e.deltaY>0?1.25:0.8;const ns=Math.max(0.6,Math.min(S.audio.dur,span*f));const a=(p.t-S.t0)/span;S.t0=Math.max(0,p.t-a*ns);S.t1=Math.min(S.audio.dur,S.t0+ns);S.t0=Math.max(0,S.t1-ns)}
+  invalidate() },{passive:false});
+function snapOnset(i){ const l=S.lines[i]; if(!S.an||l.start==null)return; let best=null,bd=0.3;
+  for(const p of S.an.pauses){const d=Math.abs(p.e-l.start);if(d<bd){bd=d;best=p.e}}
+  if(best!==null){setStart(i,best,true)} else status('No sound onset within 0.3 s of this line start.') }
+document.addEventListener('keydown',e=>{
+  if(e.target&&['TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.dataset.a!=='t'&&e.target.type!=='range'&&e.target.type!=='file')return;
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.dataset.a==='t'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
+  const l=S.lines[S.sel];
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ if(!l||l.start==null)return; e.preventDefault(); const st=e.altKey?0.001:e.shiftKey?0.05:0.01; setStart(S.sel,l.start+(e.key==='ArrowLeft'?-st:st),true); $('aud').currentTime=Math.max(0,l.start-0.02);invalidate() }
+  else if(e.key==='ArrowUp'){e.preventDefault();selectLine(Math.max(0,S.sel-1),true)}
+  else if(e.key==='ArrowDown'){e.preventDefault();selectLine(Math.min(S.lines.length-1,S.sel+1),true)}
+  else if(e.key===' '){e.preventDefault();togglePlay()}
+  else if(e.key==='p'||e.key==='P'){ if(l&&l.start!=null){$('aud').currentTime=Math.max(0,l.start-0.4);$('aud').dataset.follow='0';$('aud').play()} }
+  else if(e.key==='o'||e.key==='O'){snapOnset(S.sel)}
+});
+function togglePlay(){const a=$('aud');if(!S.audio)return;if(a.paused){a.dataset.follow='1';a.play()}else a.pause();$('btnPlay').textContent=a.paused?'\u25B6 Play':'\u275A\u275A Pause'}
+$('btnPlay').onclick=()=>{togglePlay()};
+$('btnPlaySel').onclick=()=>{const l=S.lines[S.sel];if(!l||l.start==null)return;const a=$('aud');a.currentTime=Math.max(0,l.start-0.4);a.dataset.follow='0';a.play();$('btnPlay').textContent='\u275A\u275A Pause'};
+$('aud').addEventListener('pause',()=>{$('btnPlay').textContent='\u25B6 Play';invalidate()});
+$('aud').addEventListener('play',()=>{$('btnPlay').textContent='\u275A\u275A Pause'});
+$('aud').addEventListener('seeked',()=>invalidate());
+$('aud').addEventListener('timeupdate',()=>{ if($('aud').dataset.follow==='0'){const l=S.lines[S.sel],nx=S.lines[S.sel+1];const stop=(nx&&nx.start!=null?nx.start:(l&&l.end!=null?l.end+0.4:1e9));if(!$('aud').paused&&$('aud').currentTime>stop+0.3)$('aud').pause()}});
+
+// ---------- inference (CavaAlign CTC acoustic model through onnxruntime-web, in parallel workers) ----------
+const WORKER_SRC=`
+let ort=null,sess=null;
+self.onmessage=async(e)=>{const m=e.data;
+ try{
+  if(m.t==='init'){
+    ort=await import(m.ortUrl); ort.env.wasm.numThreads=1; ort.env.wasm.proxy=false; ort.env.wasm.wasmBinary=m.wasm; ort.env.wasm.wasmPaths={mjs:m.glueUrl};
+    sess=await ort.InferenceSession.create(m.model,{executionProviders:['wasm'],graphOptimizationLevel:'all',enableCpuMemArena:false,enableMemPattern:false});
+    postMessage({t:'ready'});
+  } else if(m.t==='run'){
+    const out=await sess.run({waveform:new ort.Tensor('float32',m.audio,[1,m.audio.length]),lengths:new ort.Tensor('int64',BigInt64Array.from([BigInt(m.audio.length)]),[1])});
+    const lp=out.log_probs.data,n=Number(out.out_lengths.data[0]),f0=m.skip,f1=Math.min(n,m.skip+m.keep),V=29;
+    const res=new Float32Array((f1-f0)*V);res.set(lp.subarray(f0*V,f1*V)); postMessage({t:'done',id:m.id,lp:res},[res.buffer]);
+  }
+ }catch(err){postMessage({t:'error',id:m.id,msg:String(err&&err.stack||err)})}
+};`;
+function u8b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+async function makeWorkers(n,onStatus){
+  // NOTE: on file:// a worker cannot import() blob: URLs (origin is null) but data: URLs work -> ORT's two small JS files go in as data: URLs
+  const [ortU,glueU,wasm,model]=await Promise.all([asset('ort'),asset('glue'),asset('wasm'),asset('model')]);
+  const ortUrl='data:text/javascript;base64,'+u8b64(ortU),glueUrl='data:text/javascript;base64,'+u8b64(glueU);
+  const url=URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})); const ws=[];
+  await Promise.all(Array.from({length:n},(_,k)=>new Promise((res,rej)=>{
+    const w=new Worker(url); w.onerror=e=>rej(new Error('worker failed: '+(e.message||'')));
+    w.onmessage=ev=>{ if(ev.data.t==='ready'){w.onmessage=null;res()} else if(ev.data.t==='error')rej(new Error(ev.data.msg)) };
+    ws.push(w); w.postMessage({t:'init',ortUrl,glueUrl,wasm:wasm.slice(),model:model.slice()}); })));
+  delete assetCache.model; delete assetCache.wasm; // the workers own their copies now
+  return ws;
+}
+async function inferEmissions(x,onProg){
+  const CH=32*320,WIN=10,CTX=5,V=29; const jobs=[];
+  for(let pos=0,id=0;pos<x.length;pos+=WIN*CH,id++){const st=Math.max(0,pos-CTX*CH);jobs.push({id,st,end:Math.min(x.length,pos+WIN*CH+80),skip:(pos-st)/320,keep:WIN*32})}
+  const nW=Math.max(1,Math.min((navigator.hardwareConcurrency||4)>=16?3:2,Math.floor((navigator.hardwareConcurrency||4)/2),jobs.length) /* each worker holds its own copy of the model (~0.4 GB RAM): 2 keeps a normal laptop safe */);
+  onProg(0,'Starting the speech model ('+nW+' workers)...');
+  const t0=performance.now(); const workers=await makeWorkers(nW);
+  onProg(0.03,'Model loaded in '+((performance.now()-t0)/1000).toFixed(1)+' s - listening to the audio...');
+  const results=new Array(jobs.length);let next=0,done=0;
+  await Promise.all(workers.map(w=>new Promise((res,rej)=>{
+    const feed=()=>{ if(next>=jobs.length){res();return} const j=jobs[next++]; w.onmessage=ev=>{ if(ev.data.t==='error'){rej(new Error(ev.data.msg));return} results[ev.data.id]=ev.data.lp; done++; onProg(0.03+0.97*done/jobs.length,'Listening... '+done+'/'+jobs.length); feed() };
+      const seg=x.slice(j.st,j.end); w.postMessage({t:'run',id:j.id,audio:seg,skip:j.skip,keep:j.keep},[seg.buffer]) };
+    feed() })));
+  workers.forEach(w=>w.terminate());
+  let T=0;results.forEach(r=>T+=r.length/V);const lp=new Float32Array(T*V);let o=0;results.forEach(r=>{lp.set(r,o);o+=r.length});
+  return {lp,T}
+}
+
+// ---------- auto-time ----------
+async function doAlign(){
+  if(!S.audio){status('Load the voiceover first.','bad');return}
+  syncLinesFromScript(); if(!S.lines.length){status('Paste the script first (one caption per line).','bad');return}
+  const btn=$('btnAlign');btn.disabled=true;$('bar').style.display='block';
+  const prog=(f,m)=>{$('barf').style.width=Math.round(f*100)+'%';status(m)};
+  try{
+    if(!S.emis||S.emis.key!==S.audio.key){ const t0=performance.now(); const r=await inferEmissions(S.x16,prog); S.emis={key:S.audio.key,lp:r.lp,T:r.T}; console.log('inference ms',Math.round(performance.now()-t0)) }
+    prog(1,'Aligning the script to the audio...'); await new Promise(r=>setTimeout(r,20));
+    const t1=performance.now(); const R=CapCore.align(S.x16,S.emis.lp,S.emis.T,S.lines.map(l=>l.text)); console.log('align ms',Math.round(performance.now()-t1));
+    S.an=R.an; S.R=R;
+    S.lines.forEach((l,i)=>{ if(!l.manual){l.start=Math.round(R.start[i]*1000)/1000} l.end=R.end[i]; l.anch=R.anch[i]; l.conf=R.conf?R.conf[i]:null; l.q=R.q[i]; l.weak=R.weak[i]; l.width=measureLine(l.text) });
+    S.aligned=true; renderAll(); selectLine(0,true); updateButtons();
+    status('Done. '+S.lines.length+' lines timed. Check the orange/red ones, nudge if needed.','ok');
+  }catch(e){console.error(e);status('Alignment failed: '+(e.message||e),'bad')}
+  btn.disabled=false;setTimeout(()=>{$('bar').style.display='none'},1500)
+}
+$('btnAlign').onclick=doAlign;
+
+// ---------- export (WebCodecs H.264 + AAC, muxed with Mediabunny) ----------
+async function doExport(){
+  const btn=$('btnExport'),pb=$('bar2'),pf=$('barf2'),st=$('status2');
+  const L=S.lines; if(!S.audio||L.some(l=>l.start==null)){st.textContent='Time all captions first.';return}
+  btn.disabled=true;pb.style.display='block';pf.style.width='0';st.textContent='Preparing encoder...';
+  const t0=performance.now();
+  try{
+    const mbSrc=await assetText('mb'); const mbUrl=URL.createObjectURL(new Blob([mbSrc],{type:'text/javascript'})); const MB=await import(mbUrl);
+    let aacNote='native AAC encoder';
+    if(!(await MB.canEncodeAudio('aac'))){
+      const aacSrc=(await assetText('aac')).replace(/from\s*["']mediabunny["']/g,'from "'+mbUrl+'"'); const aacUrl=URL.createObjectURL(new Blob([aacSrc],{type:'text/javascript'}));
+      const AAC=await import(aacUrl); AAC.registerAacEncoder(); aacNote='built-in WASM AAC encoder (this browser has no native AAC encoder)';
+    }
+    const c=cfg(),D=videoDur(),N=Math.round(D*FPS); CT=captionTimes(); buildStatic();
+    const canvas=new OffscreenCanvas(W,H),ctx=canvas.getContext('2d');
+    const out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
+    const vs=new MB.CanvasSource(canvas,Object.assign({codec:'avc',bitrate:parseInt($('vq').value)||3e6,keyFrameInterval:2},window.__vopts||{}));
+    out.addVideoTrack(vs,{frameRate:FPS});
+    // audio: trim + fade-out 1 s
+    const ab=S.buf,sr=ab.sampleRate,off=Math.round(c.trim*sr),len=Math.round(D*sr);
+    const ob=new AudioBuffer({length:len,numberOfChannels:Math.min(2,ab.numberOfChannels),sampleRate:sr});
+    for(let ch=0;ch<ob.numberOfChannels;ch++){const src=ab.getChannelData(ch),dst=ob.getChannelData(ch);for(let i=0;i<len;i++){const s=off+i;dst[i]=s<src.length?src[s]:0}
+      const f=Math.round(1.0*sr);for(let i=0;i<f&&i<len;i++){dst[len-1-i]*=i/f}}
+    const as=new MB.AudioBufferSource({codec:'aac',bitrate:192000}); out.addAudioTrack(as);
+    await out.start(); await as.add(ob); as.close();
+    st.textContent='Encoding video frames ('+aacNote+')...';
+    for(let f=0;f<N;f++){ const tV=f/FPS; drawFrame(ctx,tV,{fades:true,cfg:c,D}); await vs.add(tV,1/FPS,f%(FPS*2)===0?{keyFrame:true}:undefined);
+      if(f%10===0){pf.style.width=(100*f/N).toFixed(1)+'%';st.textContent='Encoding frame '+f+' / '+N+' ('+aacNote+')';await new Promise(r=>setTimeout(r,0))} }
+    vs.close(); pf.style.width='100%'; st.textContent='Finishing file...'; await out.finalize();
+    const blob=new Blob([out.target.buffer],{type:'video/mp4'}); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download='captions_video.mp4';a.className='dl';a.textContent='Download captions_video.mp4 ('+(blob.size/1048576).toFixed(1)+' MB)';
+    st.textContent='Done in '+((performance.now()-t0)/1000).toFixed(0)+' s. ';st.appendChild(a);a.click();
+    window.__lastExport={size:blob.size,ms:Math.round(performance.now()-t0)};
+  }catch(e){console.error(e);st.textContent='Export failed: '+(e&&e.message||e);window.__lastExport={error:String(e&&e.stack||e)}}
+  btn.disabled=false;
+}
+$('btnExport').onclick=doExport;
+function updateButtons(){ $('btnExport').disabled=!(S.audio&&S.lines.length&&S.lines.every(l=>l.start!=null)) }
+
+// ---------- inputs ----------
+$('audioFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadAudio(f)}catch(err){status('Could not decode this audio file: '+err.message,'bad')}}};
+$('imgFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadImage(f)}catch(err){status('Could not open this image: '+err.message,'bad')}}};
+['imgH','imgY','cropY','cBg','cHead','cInk','cCred','heading','credit','trim'].forEach(id=>$(id).addEventListener('input',()=>{ invalidate(id!=='heading'&&id!=='credit'&&id!=='trim'); $('cropv').textContent=Math.round($('cropY').value)+'%'; updateButtons() }));
+let scriptTimer=null;
+$('script').addEventListener('input',()=>{ clearTimeout(scriptTimer); scriptTimer=setTimeout(()=>{syncLinesFromScript();renderAll();updateButtons()},250) });
+function applyTheme(n){const t=THEMES[n];$('cBg').value=t.bg;$('cHead').value=t.head;$('cInk').value=t.ink;$('cCred').value=t.cred;$('imgH').value=t.imgH;$('imgY').value=t.imgY;invalidate(true)}
+$('presetLilac').onclick=()=>applyTheme('lilac');$('presetBeige').onclick=()=>applyTheme('beige');
+
+// drag & drop anywhere: audio / image / .txt script
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();for(const f of e.dataTransfer.files){try{
+  if(/^audio\//.test(f.type)||/\.(wav|mp3|m4a|aac|ogg|flac|opus)$/i.test(f.name))await loadAudio(f);
+  else if(/^image\//.test(f.type))await loadImage(f);
+  else if(/\.txt$/i.test(f.name)||f.type==='text/plain'){$('script').value=await f.text();syncLinesFromScript();renderAll();updateButtons()}
+  }catch(err){status('Could not open '+f.name+': '+err.message,'bad')}}});
+
+// ---------- boot ----------
+(async function boot(){
+  $('heading').value='\u0631\u0627\u0626\u06D2 \u06CC\u0627 \u0636\u062F\u061F'; $('credit').value='\u0622\u0648\u0627\u0632: \u0645\u062D\u0645\u062F \u0627\u0646\u06CC\u0633';
+  $('cropv').textContent=$('cropY').value+'%';
+  try{ await loadFont(); }catch(e){ status('Font failed to load: '+e.message,'bad') }
+  syncLinesFromScript(); renderAll(); requestAnimationFrame(loop);
+  window.__ready=true;
+})();
