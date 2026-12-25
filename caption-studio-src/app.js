@@ -7,7 +7,7 @@ let W=1080,H=1920; const FPS=30;
 const FONT='JNstudio';
 // ---------- layout calibrated against the old ffmpeg/ASS videos (libass scales the font by upem/(winAsc+winDesc)) ----------
 const LAY={capEm:64.9,headEm:99.1,credEm:30.7,asc:2570/2048,desc:900/2048,IX:110,IW:860,radius:26,
-  capBold:1.2,headBold:1.7,capWS:-9,headWS:-25,credWS:-5,fadeCap:0.09};
+  capBold:1.2,headBold:1.7,capWS:-9,headWS:-25,credWS:-5,fadeIn:0.18,fadeOut:0.14,rise:12};
 // video formats: size + where the image box sits by default (9:16 is the original calibrated layout)
 const FORMATS={'9x16':{w:1080,h:1920,imgW:860,imgH:599,imgY:570},'4x5':{w:1080,h:1350,imgW:860,imgH:599,imgY:300},
   '1x1':{w:1080,h:1080,imgW:860,imgH:520,imgY:230},'16x9':{w:1920,h:1080,imgW:1100,imgH:580,imgY:220}};
@@ -15,9 +15,9 @@ const maxLineW=()=>W-220;
 const num=(id,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:v};
 const THEMES={lilac:{bg:'#e5deef',head:'#5b2a86',ink:'#150f2a',cred:'#4a4066',imgH:599,imgY:570},
               beige:{bg:'#e1d9bb',head:'#9a3a2a',ink:'#3a2e26',cred:'#3a2e26',imgH:500,imgY:635}};
-const S={audio:null,x16:null,buf:null,img:null,lines:[],sel:0,emis:null,an:null,t0:0,t1:8,drag:null,aligned:false,fontOK:false,bgKey:'',marks:{}}; // marks: {line text: {word index: colour}}
+const S={audio:null,x16:null,buf:null,img:null,lines:[],sel:0,emis:null,an:null,t0:0,t1:8,drag:null,aligned:false,fontOK:false,bgKey:'',marks:{},cuts:[]}; // cuts: removed pauses {s,e,on} in audio seconds // marks: {line text: {word index: colour}}
 const cfg=()=>({heading:$('heading').value,credit:$('credit').value,trim:Math.max(0,parseFloat($('trim').value)||0),
-  imgH:Math.max(100,num('imgH',599)),imgY:num('imgY',0),imgW:Math.max(100,num('imgW',860)),
+  imgH:Math.max(100,num('imgH',599)),imgY:num('imgY',0)+num('yAll',0),anim:$('anim').value,imgW:Math.max(100,num('imgW',860)),
   cropX:num('cropX',50)/100,cropY:num('cropY',37)/100,zoom:num('zoom',100)/100,
   sHead:num('sHead',100)/100,sCap:num('sCap',100)/100,sCred:num('sCred',100)/100,yHead:num('yHead',0),yCap:num('yCap',0),yCred:num('yCred',0),
   aHead:$('aHead').value,aCap:$('aCap').value,aCred:$('aCred').value,oCred:num('oCred',50)/100,
@@ -93,16 +93,16 @@ function drawTextAt(ctx,text,em,color,bold,ws,baseline,alpha,align,boxW){
 function layout(c){return {headBase:c.imgY-165+LAY.asc*LAY.headEm-LAY.desc*LAY.headEm*Math.max(0,c.sHead-1)+c.yHead,
   capBase:c.imgY+c.imgH+23+LAY.asc*LAY.capEm*c.sCap+c.yCap,credBase:H-70-LAY.desc*LAY.credEm*c.sCred+c.yCred}}
 const sentEnd=t=>/[\u06D4\u061F!?.]["'\u201D\u2019\u00BB)\s]*$/.test(t.trim());
-function captionTimes(){ // in AUDIO timeline
-  const L=S.lines,dur=S.audio?S.audio.dur:0,show=[],hide=[];
-  for(let i=0;i<L.length;i++)show[i]=L[i].start-0.05;
+function captionTimes(){ // worked out on the audio, returned in VIDEO time (after the start trim and removed pauses)
+  const L=S.lines,dur=S.audio?S.audio.dur:0,segs=segments(),show=[],hide=[];
+  for(let i=0;i<L.length;i++)show[i]=L[i].start-0.08;
   for(let i=0;i<L.length;i++){const nxt=i+1<L.length?show[i+1]:dur;
-    let h=sentEnd(L[i].text)&&L[i].end!=null?Math.min(L[i].end+0.3,nxt-0.03):nxt-0.02; hide[i]=Math.max(h,show[i]+0.15)}
-  return {show,hide}
+    let h=sentEnd(L[i].text)&&L[i].end!=null?Math.min(L[i].end+0.35,nxt):nxt; hide[i]=Math.max(h,show[i]+0.3)}
+  return {show:show.map(v=>toVideo(v,segs)),hide:hide.map(v=>toVideo(v,segs))}
 }
 let CT=null;
 function drawFrame(ctx,tV,opt){ // tV = video time in seconds
-  opt=opt||{};const c=opt.cfg||cfg(),lay=layout(c),D=opt.D||videoDur(),tA=tV+c.trim;
+  opt=opt||{};const c=opt.cfg||cfg(),lay=layout(c),D=opt.D||videoDur();
   ctx.drawImage(staticC,0,0);
   let ha=1,ca=1;
   if(opt.fades){const hs=Math.max(0,0.4-c.trim),cs=Math.max(0,0.8-c.trim);
@@ -110,22 +110,48 @@ function drawFrame(ctx,tV,opt){ // tV = video time in seconds
   else ca=c.oCred;
   drawTextAt(ctx,c.heading,LAY.headEm*c.sHead,c.cHead,LAY.headBold*c.sHead,LAY.headWS*c.sHead,lay.headBase,ha,c.aHead,c.imgW);
   drawTextAt(ctx,c.credit,LAY.credEm*c.sCred,c.cCred,0,LAY.credWS*c.sCred,lay.credBase,ca,c.aCred,c.imgW);
-  const cap=(t,a)=>drawTextAt(ctx,t,LAY.capEm*c.sCap,c.cInk,LAY.capBold*c.sCap,LAY.capWS*c.sCap,lay.capBase,a,c.aCap,c.imgW);
+  const cap=(t,a,dy)=>drawTextAt(ctx,t,LAY.capEm*c.sCap,c.cInk,LAY.capBold*c.sCap,LAY.capWS*c.sCap,lay.capBase+(dy||0),a,c.aCap,c.imgW);
   if(!opt.fades&&S.lines.some(l=>l.start==null)){ if(S.lines[S.sel])cap(S.lines[S.sel].text,1) } // not timed yet: preview the selected line
   else { const ct=CT||captionTimes();
-    for(let i=0;i<S.lines.length;i++){ if(tA>=ct.show[i]&&tA<ct.hide[i]){ cap(S.lines[i].text,Math.min(1,(tA-ct.show[i])/LAY.fadeCap)); break } } }
+    for(let i=0;i<S.lines.length;i++){ if(tV>=ct.show[i]&&tV<ct.hide[i]){
+      const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},still=opt.still||c.anim==='none';
+      const i0=still?1:ease((tV-ct.show[i])/LAY.fadeIn),o=still?1:ease((ct.hide[i]-tV)/LAY.fadeOut);
+      cap(S.lines[i].text,i0*o,c.anim==='rise'&&!still?(1-i0)*LAY.rise:0); break } } }
   if(opt.fades){const fb=Math.max(0,1-tV/1.0,(tV-(D-1.2))/1.2); if(fb>0){ctx.fillStyle='rgba(0,0,0,'+Math.min(1,fb)+')';ctx.fillRect(0,0,W,H)}}
 }
-const videoDur=()=>window.__D||(S.audio?Math.max(1,S.audio.dur-cfg().trim):10); // (window.__D = test hook for short exports)
+const videoDur=()=>window.__D||(S.audio?Math.max(1,segments().reduce((n,[a,b])=>n+b-a,0)):10); // (window.__D = test hook for short exports)
+
+// ---------- removing long pauses ----------
+const cutting=()=>$('cutOn').value==='on';
+function segments(){ // the parts of the audio that stay in the video, as [from,to] in audio seconds
+  const dur=S.audio?S.audio.dur:0,out=[];let t=cfg().trim;
+  if(cutting())for(const c of [...S.cuts].sort((a,b)=>a.s-b.s)){ if(!c.on||c.e<=t)continue; if(c.s>t)out.push([t,Math.min(c.s,dur)]); t=c.e }
+  if(t<dur)out.push([t,dur]); return out }
+function toVideo(tA,segs){ let v=0; for(const [a,b] of segs){ if(tA<a)return v; if(tA<=b)return v+tA-a; v+=b-a } return v }
+function findPauses(){ // quiet stretches longer than the limit, keeping a little breathing room on both sides
+  S.cuts=[]; if(!S.x16)return;
+  const min=Math.max(0.2,num('minPause',0.8)),pad=Math.max(0,num('keepPause',0.35))/2,x=S.x16,N=160,n=Math.floor(x.length/N),db=new Float32Array(n);
+  for(let f=0;f<n;f++){let e=0;for(let i=f*N;i<f*N+N;i++)e+=x[i]*x[i];db[f]=10*Math.log10(e/N+1e-10)}
+  const so=Float32Array.from(db).sort(),loud=so[Math.floor(n*0.95)],thr=Math.min(loud-25,Math.max(so[Math.floor(n*0.1)]+8,loud-38));
+  const runs=[];for(let f=0;f<n;f++){ if(db[f]>=thr)continue; let g=f;while(g<n&&db[g]<thr)g++;
+    const last=runs[runs.length-1]; if(last&&f-last[1]<8)last[1]=g; else runs.push([f,g]); f=g } // clicks under 80 ms do not split a pause
+  for(const [a,b] of runs){ if(a===0||b===n)continue; const s=a*N/16000,e=b*N/16000; if(e-s>=min&&e-s>2*pad+0.05)S.cuts.push({s:s+pad,e:e-pad,on:true}) }
+}
+function pauseInfo(){
+  const el=$('pauseInfo'); if(!cutting()){el.textContent='Pauses are kept as recorded.';return}
+  if(!S.audio){el.textContent='Add a voiceover first.';return}
+  const on=S.cuts.filter(c=>c.on),full=Math.max(0,S.audio.dur-cfg().trim),now=segments().reduce((n,[a,b])=>n+b-a,0);
+  el.textContent=on.length+' pause'+(on.length===1?'':'s')+' removed \u2014 video '+now.toFixed(1)+' s, '+(full-now).toFixed(1)+' s shorter.' }
 function measureLine(text){ const k=num('sCap',100)/100,x=lctx; x.save(); setFont(x,LAY.capEm*k,'#000',0,LAY.capWS*k); const m=x.measureText(text.trim()); const w=Math.max(m.width,(m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))+LAY.capBold*k; x.restore(); return w }
 
 // ---------- redraw scheduling ----------
 let needStatic=true,needFrame=true;
 function invalidate(st){ if(st)needStatic=true; needFrame=true }
 function loop(){
+  if(!$('aud').paused&&cutting()){const t=$('aud').currentTime,c=S.cuts.find(c=>c.on&&t>=c.s&&t<c.e-0.03);if(c)$('aud').currentTime=c.e} // skip removed pauses
   if(needStatic){ buildStatic(); needStatic=false; needFrame=true }
   const playing=!$('aud').paused;
-  if(needFrame||playing){ CT=captionTimes(); const tA=S.audio?$('aud').currentTime:0; drawFrame(pctx,Math.max(0,tA-cfg().trim)); needFrame=false; drawWave(); $('tcur').textContent=tA.toFixed(3)+' s';
+  if(needFrame||playing){ CT=captionTimes(); const tA=S.audio?$('aud').currentTime:0; drawFrame(pctx,toVideo(tA,segments()),{still:!playing}); needFrame=false; drawWave(); $('tcur').textContent=tA.toFixed(3)+' s';
      if(playing){ const i=lineAt(tA); if(i>=0&&i!==S.sel&&$('aud').dataset.follow==='1'){ selectLine(i,false) } } }
   requestAnimationFrame(loop)
 }
@@ -145,7 +171,7 @@ async function loadAudio(file){
   const buf=await decodeFile(file); S.buf=buf; S.x16=await toMono16k(buf);
   S.audio={name:file.name,size:file.size,dur:buf.duration,key:file.name+'|'+file.size+'|'+buf.length};
   const a=$('aud'); if(a.dataset.url)URL.revokeObjectURL(a.dataset.url); a.dataset.url=URL.createObjectURL(file); a.src=a.dataset.url;
-  S.an=null; S.t0=0; S.t1=Math.min(8,buf.duration); status('Audio ready: '+buf.duration.toFixed(2)+' s'); updateButtons(); invalidate(); renderAll();
+  S.an=null; S.t0=0; S.t1=Math.min(8,buf.duration); findPauses(); pauseInfo(); status('Audio ready: '+buf.duration.toFixed(2)+' s'); updateButtons(); invalidate(); renderAll();
 }
 async function loadImage(file){
   const bm=await createImageBitmap(file); S.img=bm; const c=cfg(); $('imgName').textContent=file.name; showPalettes();
@@ -238,6 +264,9 @@ function drawWave(){
   const t0=S.t0,t1=S.t1,span=t1-t0,sr=16000,x=S.x16,mid=h/2+6,amp=(h-30)/2;
   const X=t=>(t-t0)/span*w;
   if(S.an){wctx.fillStyle='#1f1b2c';for(const p of S.an.pauses){if(p.e<t0||p.s>t1)continue;wctx.fillRect(X(Math.max(p.s,t0)),0,X(Math.min(p.e,t1))-X(Math.max(p.s,t0)),h)}}
+  if(cutting())for(const c of S.cuts){ if(c.e<t0||c.s>t1)continue; const l=X(c.s),r=X(c.e);
+    if(c.on){wctx.fillStyle='rgba(248,113,113,.28)';wctx.fillRect(l,0,r-l,h);wctx.fillStyle='#f87171';wctx.fillRect(l,0,2,h);wctx.fillRect(r-2,0,2,h);if(r-l>34){wctx.font='11px system-ui';wctx.fillText('cut '+(c.e-c.s).toFixed(1)+'s',l+4,28)}}
+    else{wctx.strokeStyle='#9a95b0';wctx.setLineDash([4,4]);wctx.strokeRect(l,16,r-l,h-30);wctx.setLineDash([])} }
   wctx.fillStyle='#7d6fb0';const spp=span*sr/w;
   for(let px=0;px<w;px++){const a=Math.floor((t0+px/w*span)*sr),b=Math.min(x.length,Math.max(a+1,Math.floor(a+spp)));let mn=0,mx=0;for(let k=a;k<b;k+=Math.max(1,(spp/8)|0)){const v=x[k];if(v<mn)mn=v;if(v>mx)mx=v}
     wctx.fillRect(px,mid-mx*amp,1,Math.max(1,(mx-mn)*amp))}
@@ -253,11 +282,28 @@ function drawWave(){
   if(!$('aud').paused&&(ph>t1-0.4||ph<t0)){const w2=t1-t0;S.t0=Math.max(0,ph-0.5);S.t1=S.t0+w2}
 }
 function wavePos(e){const r=wave.getBoundingClientRect();return {px:(e.clientX-r.left)*wave.width/r.width,t:S.t0+(e.clientX-r.left)/r.width*(S.t1-S.t0)}}
-wave.addEventListener('pointerdown',e=>{ if(!S.x16)return; const p=wavePos(e),span=S.t1-S.t0; let best=-1,bd=9e9;
-  S.lines.forEach((l,i)=>{if(l.start==null)return;const d=Math.abs((l.start-p.t)/span*wave.width);if(d<bd){bd=d;best=i}});
-  if(best>=0&&bd<=9){S.drag={i:best};selectLine(best,false);wave.setPointerCapture(e.pointerId)} else {$('aud').currentTime=Math.max(0,p.t);invalidate()} });
-wave.addEventListener('pointermove',e=>{ if(!S.drag)return; const p=wavePos(e); setStart(S.drag.i,p.t,true) });
-wave.addEventListener('pointerup',e=>{ if(S.drag){const i=S.drag.i;S.drag=null;$('aud').currentTime=Math.max(0,S.lines[i].start-0.3);invalidate()} });
+function cutsChanged(){ pauseInfo(); invalidate() }
+wave.addEventListener('pointerdown',e=>{ if(!S.x16)return; const p=wavePos(e),span=S.t1-S.t0,px=t=>(t-S.t0)/span*wave.width,y=e.clientY-wave.getBoundingClientRect().top;
+  let best=-1,bd=9e9; S.lines.forEach((l,i)=>{if(l.start==null)return;const d=Math.abs(px(l.start)-p.px);if(d<bd){bd=d;best=i}});
+  const marker=best>=0&&bd<=9; let edge=null;
+  if(cutting())for(const c of S.cuts)for(const k of ['s','e'])if(c.on&&Math.abs(px(c[k])-p.px)<=7)edge={c,k};
+  const tol=4*span/wave.width,hit=cutting()&&S.cuts.find(c=>p.t>=c.s-tol&&p.t<=c.e+tol);
+  if(cutting()&&e.shiftKey){const c={s:p.t,e:p.t,on:true};S.cuts.push(c);S.drag={c,from:p.t}}
+  else if(marker&&(y<18||!hit)){S.drag={i:best};selectLine(best,false)}
+  else if(edge)S.drag={...edge,x0:p.px};
+  else { if(hit){hit.on=!hit.on;cutsChanged()} $('aud').currentTime=Math.max(0,p.t);invalidate();return }
+  wave.setPointerCapture(e.pointerId) });
+wave.addEventListener('pointermove',e=>{ const g=S.drag; if(!g)return; if(g.x0!=null){ if(Math.abs(wavePos(e).px-g.x0)<3)return; g.x0=null } const t=Math.max(0,Math.min(S.audio.dur,wavePos(e).t));
+  if(g.c){ if(g.from!=null){g.c.s=Math.min(g.from,t);g.c.e=Math.max(g.from,t)} else if(g.k==='s')g.c.s=Math.min(t,g.c.e-0.05); else g.c.e=Math.max(t,g.c.s+0.05); cutsChanged() }
+  else setStart(g.i,t,true) });
+wave.addEventListener('pointerup',()=>{ const g=S.drag; S.drag=null; if(!g)return; if(g.c){ if(g.x0!=null)g.c.on=false; // a click that did not drag = keep this pause
+    S.cuts=S.cuts.filter(c=>c.e-c.s>=0.05);cutsChanged()} else {$('aud').currentTime=Math.max(0,S.lines[g.i].start-0.3);invalidate()} });
+$('btnFit').onclick=()=>{ if(!S.audio)return; S.t0=0;S.t1=S.audio.dur;invalidate() };
+// drag the preview with the mouse to move title + image + captions up or down
+prev.addEventListener('pointerdown',e=>{ if(e.pointerType!=='mouse')return; const r=prev.getBoundingClientRect(),k=Math.min(r.width/W,r.height/H),y0=e.clientY,v0=num('yAll',0);
+  prev.setPointerCapture(e.pointerId);
+  prev.onpointermove=m=>{$('yAll').value=Math.round(v0+(m.clientY-y0)/k);$('yAll').dispatchEvent(new Event('input'))};
+  prev.onpointerup=prev.onpointercancel=()=>{prev.onpointermove=null} });
 wave.addEventListener('wheel',e=>{ if(!S.x16)return; e.preventDefault(); const p=wavePos(e); const span=S.t1-S.t0;
   if(e.shiftKey){const d=(e.deltaY>0?1:-1)*span*0.2;S.t0=Math.max(0,S.t0+d);S.t1=S.t0+span}
   else{const f=e.deltaY>0?1.25:0.8;const ns=Math.max(0.6,Math.min(S.audio.dur,span*f));const a=(p.t-S.t0)/span;S.t0=Math.max(0,p.t-a*ns);S.t1=Math.min(S.audio.dur,S.t0+ns);S.t0=Math.max(0,S.t1-ns)}
@@ -354,7 +400,7 @@ $('btnAlign').onclick=doAlign;
 async function doExport(){
   const btn=$('btnExport'),pb=$('bar2'),pf=$('barf2'),st=$('status2'),left=$('left');
   const L=S.lines; if(!S.audio||L.some(l=>l.start==null)){st.textContent='Time all captions first.';return}
-  btn.disabled=true;left.inert=true;pb.style.display='block';pf.style.width='0'; // no setting changes mid-export
+  btn.disabled=true;left.inert=$('right').inert=true;pb.style.display='block';pf.style.width='0'; // no setting changes mid-export
   st.textContent='Preparing encoder...';
   const t0=performance.now();
   try{
@@ -370,9 +416,11 @@ async function doExport(){
     const vs=new MB.CanvasSource(canvas,Object.assign({codec:'avc',bitrate:parseInt($('vq').value)||3e6,keyFrameInterval:2},window.__vopts||{}));
     out.addVideoTrack(vs,{frameRate:FPS});
     // audio: trim + fade-out 1 s
-    const ab=S.buf,sr=ab.sampleRate,off=Math.round(c.trim*sr),len=Math.round(D*sr);
+    const ab=S.buf,sr=ab.sampleRate,len=Math.round(D*sr),segs=segments(),ramp=Math.round(0.008*sr);
     const ob=new AudioBuffer({length:len,numberOfChannels:Math.min(2,ab.numberOfChannels),sampleRate:sr});
-    for(let ch=0;ch<ob.numberOfChannels;ch++){const src=ab.getChannelData(ch),dst=ob.getChannelData(ch);for(let i=0;i<len;i++){const s=off+i;dst[i]=s<src.length?src[s]:0}
+    for(let ch=0;ch<ob.numberOfChannels;ch++){const src=ab.getChannelData(ch),dst=ob.getChannelData(ch);let o=0;
+      segs.forEach(([a,b],k)=>{const s0=Math.round(a*sr),m=Math.min(Math.round(b*sr)-s0,len-o,src.length-s0);
+        for(let i=0;i<m;i++){let g=1;if(k>0&&i<ramp)g=i/ramp;if(k<segs.length-1&&m-i<ramp)g=Math.min(g,(m-i)/ramp);dst[o+i]=src[s0+i]*g} o+=Math.max(0,m)});
       const f=Math.round(1.0*sr);for(let i=0;i<f&&i<len;i++){dst[len-1-i]*=i/f}}
     const as=new MB.AudioBufferSource({codec:'aac',bitrate:192000}); out.addAudioTrack(as);
     await out.start(); await as.add(ob); as.close();
@@ -385,7 +433,7 @@ async function doExport(){
     st.textContent='Done in '+((performance.now()-t0)/1000).toFixed(0)+' s. ';st.appendChild(a);a.click();
     window.__lastExport={size:blob.size,ms:Math.round(performance.now()-t0)};
   }catch(e){console.error(e);st.textContent='Export failed: '+(e&&e.message||e);window.__lastExport={error:String(e&&e.stack||e)}}
-  btn.disabled=false;left.inert=false;
+  btn.disabled=false;left.inert=$('right').inert=false;
 }
 $('btnExport').onclick=doExport;
 function updateButtons(){ $('btnExport').disabled=!(S.audio&&S.lines.length&&S.lines.every(l=>l.start!=null)) }
@@ -393,7 +441,7 @@ function updateButtons(){ $('btnExport').disabled=!(S.audio&&S.lines.length&&S.l
 // ---------- inputs ----------
 $('audioFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadAudio(f)}catch(err){status('Could not decode this audio file: '+err.message,'bad')}}};
 $('imgFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadImage(f)}catch(err){status('Could not open this image: '+err.message,'bad')}}};
-const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','aHead','aCap','aCred','oCred','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
+const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','aHead','aCap','aCred','oCred','yAll','anim','cutOn','minPause','keepPause','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
 const STORE='captionStudio';
 function save(){ try{localStorage.setItem(STORE,JSON.stringify({v:Object.fromEntries(SAVED.map(i=>[i,$(i).value])),marks:S.marks}))}catch(e){} }
 function restore(){ try{const d=JSON.parse(localStorage.getItem(STORE));if(!d)return;SAVED.forEach(i=>{if(d.v[i]!=null)$(i).value=d.v[i]});S.marks=d.marks||{}}catch(e){} }
@@ -408,7 +456,8 @@ SAVED.forEach(id=>$(id).addEventListener('input',()=>{
   if(id==='imgH')$('ratio').value='free';
   if(id==='format'||id==='sCap'){measureAll();renderLines()}
   if(id==='heading'||id==='credit')renderPaint();
-  showValues(); invalidate(id!=='trim'); updateButtons(); save() }));
+  if(id==='minPause'||id==='keepPause')findPauses();
+  showValues(); pauseInfo(); invalidate(id!=='trim'); updateButtons(); save() }));
 $('btnClearMarks').onclick=()=>{S.marks={};save();renderPaint();invalidate()};
 $('btnReset').onclick=()=>{try{localStorage.removeItem(STORE)}catch(e){} location.reload()};
 let scriptTimer=null;
@@ -465,7 +514,7 @@ addEventListener('drop',async e=>{e.preventDefault();for(const f of e.dataTransf
 // ---------- boot ----------
 (async function boot(){
   $('heading').value='\u0631\u0627\u0626\u06D2 \u06CC\u0627 \u0636\u062F\u061F'; $('credit').value='\u0622\u0648\u0627\u0632: \u0645\u062D\u0645\u062F \u0627\u0646\u06CC\u0633';
-  restore(); applyFormat(); showValues();
+  restore(); applyFormat(); showValues(); pauseInfo();
   try{ await loadFont(); }catch(e){ status('Font failed to load: '+e.message,'bad') }
   syncLinesFromScript(); renderAll(); requestAnimationFrame(loop);
   window.__ready=true;
