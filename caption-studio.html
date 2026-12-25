@@ -140,11 +140,12 @@ details summary{cursor:pointer}.about{color:var(--mut);font-size:12px;margin:4px
 </section>
 <section id="right">
  <div id="summary"></div>
- <section class="box"><h3>Long pauses</h3><select id="cutOn" hidden><option value="off" selected>Keep</option><option value="on">Remove</option></select><div class="seg" data-for="cutOn"></div>
+ <section class="box"><h3>Cuts &amp; long pauses</h3><select id="cutOn" hidden><option value="off" selected>Keep</option><option value="on">Remove</option></select><div class="seg" data-for="cutOn"></div>
   <div class="row g"><div><label>Longer than (s)</label><input id="minPause" type="number" value="0.8" min="0.2" step="0.1"></div><div><label>Leave behind (s)</label><input id="keepPause" type="number" value="0.35" min="0" step="0.05"></div></div>
-  <div class="note" id="pauseInfo" style="margin-top:8px"></div>
-  <div class="note">On the timeline: drag a red edge to resize, click a red area to keep it (click again to cut), <kbd>Shift</kbd>+drag to add a cut. Changing the two numbers detects again.</div></section>
- <div class="row" style="justify-content:space-between;margin-bottom:6px"><small>Timeline</small><button id="btnFit">Show all</button></div>
+  <div class="row g"><div><label>Intro to keep (s)</label><input id="keepIn" type="number" value="1" min="0" step="0.1"></div><div><label>Outro to keep (s)</label><input id="keepOut" type="number" value="1.5" min="0" step="0.1"></div></div>
+  <div class="note" id="pauseInfo" style="margin-top:8px"></div><div id="cutList"></div>
+  <div class="note" style="margin-top:6px">Cut anything: press <b>Cut a part</b> (or <kbd>Shift</kbd>) and drag on the timeline. Drag a red edge to resize, click a red area to keep it, click again to cut.</div></section>
+ <div class="row" style="justify-content:space-between;margin-bottom:6px"><small style="flex:1">Timeline</small><button id="btnCut">&#9986; Cut a part</button><button id="btnFit">Show all</button></div>
  <canvas id="wave" width="400" height="120"></canvas>
  <details class="about"><summary>Timeline and keyboard help</summary>
   <p>Drag a marker to move a caption, click to seek, mouse wheel to zoom.<br><kbd>&larr;</kbd><kbd>&rarr;</kbd> nudge 10 ms (<kbd>Shift</kbd> 50, <kbd>Alt</kbd> 1) &nbsp;<kbd>&uarr;</kbd><kbd>&darr;</kbd> select line &nbsp;<kbd>Space</kbd> play &nbsp;<kbd>P</kbd> play line &nbsp;<kbd>O</kbd> snap to sound</p></details>
@@ -413,7 +414,7 @@ const maxLineW=()=>W-220;
 const num=(id,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:v};
 const THEMES={lilac:{bg:'#e5deef',head:'#5b2a86',ink:'#150f2a',cred:'#4a4066',imgH:599,imgY:570},
               beige:{bg:'#e1d9bb',head:'#9a3a2a',ink:'#3a2e26',cred:'#3a2e26',imgH:500,imgY:635}};
-const S={audio:null,x16:null,buf:null,img:null,lines:[],sel:0,emis:null,an:null,t0:0,t1:8,drag:null,aligned:false,fontOK:false,bgKey:'',marks:{},cuts:[]}; // cuts: removed pauses {s,e,on} in audio seconds // marks: {line text: {word index: colour}}
+const S={audio:null,x16:null,buf:null,img:null,lines:[],sel:0,emis:null,an:null,t0:0,t1:8,drag:null,aligned:false,fontOK:false,bgKey:'',marks:{},cuts:[],onset:null,cutTool:false}; // cuts: {s,e,on,manual} in audio seconds; onset: first sound // marks: {line text: {word index: colour}}
 const cfg=()=>({heading:$('heading').value,credit:$('credit').value,trim:Math.max(0,parseFloat($('trim').value)||0),
   imgH:Math.max(100,num('imgH',599)),imgY:num('imgY',0)+num('yAll',0),anim:$('anim').value,imgW:Math.max(100,num('imgW',860)),
   cropX:num('cropX',50)/100,cropY:num('cropY',37)/100,zoom:num('zoom',100)/100,
@@ -521,32 +522,44 @@ const videoDur=()=>window.__D||(S.audio?Math.max(1,segments().reduce((n,[a,b])=>
 
 // ---------- removing long pauses ----------
 const cutting=()=>$('cutOn').value==='on';
+const shown=c=>c.manual||cutting(); // your own cuts always apply; detected pauses only when 'Remove' is on
 function segments(){ // the parts of the audio that stay in the video, as [from,to] in audio seconds
   const dur=S.audio?S.audio.dur:0,out=[];let t=cfg().trim;
-  if(cutting())for(const c of [...S.cuts].sort((a,b)=>a.s-b.s)){ if(!c.on||c.e<=t)continue; if(c.s>t)out.push([t,Math.min(c.s,dur)]); t=c.e }
+  if(cutting()&&S.onset!=null)t=Math.min(t,Math.max(0,S.onset-num('keepIn',1))); // the start trim never eats into the safe intro
+  for(const c of [...S.cuts].sort((a,b)=>a.s-b.s)){ if(!c.on||!shown(c)||c.e<=t)continue; if(c.s>t)out.push([t,Math.min(c.s,dur)]); t=c.e }
   if(t<dur)out.push([t,dur]); return out }
 function toVideo(tA,segs){ let v=0; for(const [a,b] of segs){ if(tA<a)return v; if(tA<=b)return v+tA-a; v+=b-a } return v }
 function findPauses(){ // quiet stretches longer than the limit, keeping a little breathing room on both sides
-  S.cuts=[]; if(!S.x16)return;
+  S.cuts=S.cuts.filter(c=>c.manual); S.onset=null; if(!S.x16)return;
   const min=Math.max(0.2,num('minPause',0.8)),pad=Math.max(0,num('keepPause',0.35))/2,x=S.x16,N=160,n=Math.floor(x.length/N),db=new Float32Array(n);
   for(let f=0;f<n;f++){let e=0;for(let i=f*N;i<f*N+N;i++)e+=x[i]*x[i];db[f]=10*Math.log10(e/N+1e-10)}
   const so=Float32Array.from(db).sort(),loud=so[Math.floor(n*0.95)],thr=Math.min(loud-25,Math.max(so[Math.floor(n*0.1)]+8,loud-38));
   const runs=[];for(let f=0;f<n;f++){ if(db[f]>=thr)continue; let g=f;while(g<n&&db[g]<thr)g++;
     const last=runs[runs.length-1]; if(last&&f-last[1]<8)last[1]=g; else runs.push([f,g]); f=g } // clicks under 80 ms do not split a pause
-  for(const [a,b] of runs){ if(a===0||b===n)continue; const s=a*N/16000,e=b*N/16000; if(e-s>=min&&e-s>2*pad+0.05)S.cuts.push({s:s+pad,e:e-pad,on:true}) }
+  const sec=f=>f*N/16000,dur=S.audio.dur,add=(s,e)=>{if(e-s>0.1)S.cuts.push({s,e,on:true})};
+  S.onset=0;
+  for(const [a,b] of runs){
+    const head=a<8,tail=n-b<8; if(head&&tail)continue; // (a silent file: nothing to do)
+    if(head){S.onset=sec(b);add(0,sec(b)-Math.max(0,num('keepIn',1)))}          // intro: keep a moment before the first sound
+    else if(tail)add(sec(a)+Math.max(0,num('keepOut',1.5)),dur);                  // outro: keep a moment after the last one
+    else if(sec(b-a)>=min&&sec(b-a)>2*pad+0.05)add(sec(a)+pad,sec(b)-pad) }
 }
 function pauseInfo(){
-  const el=$('pauseInfo'); if(!cutting()){el.textContent='Pauses are kept as recorded.';return}
+  const el=$('pauseInfo'),list=$('cutList'); list.innerHTML='';
   if(!S.audio){el.textContent='Add a voiceover first.';return}
-  const on=S.cuts.filter(c=>c.on),full=Math.max(0,S.audio.dur-cfg().trim),now=segments().reduce((n,[a,b])=>n+b-a,0);
-  el.textContent=on.length+' pause'+(on.length===1?'':'s')+' removed \u2014 video '+now.toFixed(1)+' s, '+(full-now).toFixed(1)+' s shorter.' }
+  S.cuts.filter(c=>c.manual).sort((a,b)=>a.s-b.s).forEach(c=>{const d=document.createElement('div');d.className='colrow';
+    const s=document.createElement('small');s.textContent='Your cut '+c.s.toFixed(1)+' \u2013 '+c.e.toFixed(1)+' s'+(c.on?'':' (kept)');
+    const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{S.cuts=S.cuts.filter(x=>x!==c);cutsChanged()};d.append(s,b);list.appendChild(d)});
+  const on=S.cuts.filter(c=>c.on&&shown(c)),now=segments().reduce((n,[a,b])=>n+b-a,0);
+  el.textContent=on.length+' cut'+(on.length===1?'':'s')+' \u2014 video '+now.toFixed(1)+' s, '+(S.audio.dur-now).toFixed(1)+' s of the recording left out.' }
+
 function measureLine(text){ const k=num('sCap',100)/100,x=lctx; x.save(); setFont(x,LAY.capEm*k,'#000',0,LAY.capWS*k); const m=x.measureText(text.trim()); const w=Math.max(m.width,(m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))+LAY.capBold*k; x.restore(); return w }
 
 // ---------- redraw scheduling ----------
 let needStatic=true,needFrame=true;
 function invalidate(st){ if(st)needStatic=true; needFrame=true }
 function loop(){
-  if(!$('aud').paused&&cutting()){const t=$('aud').currentTime,c=S.cuts.find(c=>c.on&&t>=c.s&&t<c.e-0.03);if(c)$('aud').currentTime=c.e} // skip removed pauses
+  if(!$('aud').paused){const t=$('aud').currentTime,c=S.cuts.find(c=>c.on&&shown(c)&&t>=c.s&&t<c.e-0.03);if(c)$('aud').currentTime=c.e} // skip removed pauses
   if(needStatic){ buildStatic(); needStatic=false; needFrame=true }
   const playing=!$('aud').paused;
   if(needFrame||playing){ CT=captionTimes(); const tA=S.audio?$('aud').currentTime:0; drawFrame(pctx,toVideo(tA,segments()),{still:!playing}); needFrame=false; drawWave(); $('tcur').textContent=tA.toFixed(3)+' s';
@@ -569,7 +582,7 @@ async function loadAudio(file){
   const buf=await decodeFile(file); S.buf=buf; S.x16=await toMono16k(buf);
   S.audio={name:file.name,size:file.size,dur:buf.duration,key:file.name+'|'+file.size+'|'+buf.length};
   const a=$('aud'); if(a.dataset.url)URL.revokeObjectURL(a.dataset.url); a.dataset.url=URL.createObjectURL(file); a.src=a.dataset.url;
-  S.an=null; S.t0=0; S.t1=Math.min(8,buf.duration); findPauses(); pauseInfo(); status('Audio ready: '+buf.duration.toFixed(2)+' s'); updateButtons(); invalidate(); renderAll();
+  S.an=null; S.t0=0; S.t1=Math.min(8,buf.duration); S.cuts=[]; findPauses(); pauseInfo(); status('Audio ready: '+buf.duration.toFixed(2)+' s'); updateButtons(); invalidate(); renderAll();
 }
 async function loadImage(file){
   const bm=await createImageBitmap(file); S.img=bm; const c=cfg(); $('imgName').textContent=file.name; showPalettes();
@@ -662,7 +675,7 @@ function drawWave(){
   const t0=S.t0,t1=S.t1,span=t1-t0,sr=16000,x=S.x16,mid=h/2+6,amp=(h-30)/2;
   const X=t=>(t-t0)/span*w;
   if(S.an){wctx.fillStyle='#1f1b2c';for(const p of S.an.pauses){if(p.e<t0||p.s>t1)continue;wctx.fillRect(X(Math.max(p.s,t0)),0,X(Math.min(p.e,t1))-X(Math.max(p.s,t0)),h)}}
-  if(cutting())for(const c of S.cuts){ if(c.e<t0||c.s>t1)continue; const l=X(c.s),r=X(c.e);
+  for(const c of S.cuts){ if(!shown(c)||c.e<t0||c.s>t1)continue; const l=X(c.s),r=X(c.e);
     if(c.on){wctx.fillStyle='rgba(248,113,113,.28)';wctx.fillRect(l,0,r-l,h);wctx.fillStyle='#f87171';wctx.fillRect(l,0,2,h);wctx.fillRect(r-2,0,2,h);if(r-l>34){wctx.font='11px system-ui';wctx.fillText('cut '+(c.e-c.s).toFixed(1)+'s',l+4,28)}}
     else{wctx.strokeStyle='#9a95b0';wctx.setLineDash([4,4]);wctx.strokeRect(l,16,r-l,h-30);wctx.setLineDash([])} }
   wctx.fillStyle='#7d6fb0';const spp=span*sr/w;
@@ -681,12 +694,14 @@ function drawWave(){
 }
 function wavePos(e){const r=wave.getBoundingClientRect();return {px:(e.clientX-r.left)*wave.width/r.width,t:S.t0+(e.clientX-r.left)/r.width*(S.t1-S.t0)}}
 function cutsChanged(){ pauseInfo(); invalidate() }
+function setCutTool(v){ S.cutTool=v; $('btnCut').classList.toggle('pri',v); $('btnCut').textContent=v?'Drag on the timeline\u2026':'\u2702 Cut a part' }
+$('btnCut').onclick=()=>setCutTool(!S.cutTool);
 wave.addEventListener('pointerdown',e=>{ if(!S.x16)return; const p=wavePos(e),span=S.t1-S.t0,px=t=>(t-S.t0)/span*wave.width,y=e.clientY-wave.getBoundingClientRect().top;
   let best=-1,bd=9e9; S.lines.forEach((l,i)=>{if(l.start==null)return;const d=Math.abs(px(l.start)-p.px);if(d<bd){bd=d;best=i}});
   const marker=best>=0&&bd<=9; let edge=null;
-  if(cutting())for(const c of S.cuts)for(const k of ['s','e'])if(c.on&&Math.abs(px(c[k])-p.px)<=7)edge={c,k};
-  const tol=4*span/wave.width,hit=cutting()&&S.cuts.find(c=>p.t>=c.s-tol&&p.t<=c.e+tol);
-  if(cutting()&&e.shiftKey){const c={s:p.t,e:p.t,on:true};S.cuts.push(c);S.drag={c,from:p.t}}
+  for(const c of S.cuts)if(shown(c))for(const k of ['s','e'])if(c.on&&Math.abs(px(c[k])-p.px)<=7)edge={c,k};
+  const tol=4*span/wave.width,hit=S.cuts.find(c=>shown(c)&&p.t>=c.s-tol&&p.t<=c.e+tol);
+  if(S.cutTool||e.shiftKey){const c={s:p.t,e:p.t,on:true,manual:true};setCutTool(false);S.cuts.push(c);S.drag={c,from:p.t}}
   else if(marker&&(y<18||!hit)){S.drag={i:best};selectLine(best,false)}
   else if(edge)S.drag={...edge,x0:p.px};
   else { if(hit){hit.on=!hit.on;cutsChanged()} $('aud').currentTime=Math.max(0,p.t);invalidate();return }
@@ -839,7 +854,7 @@ function updateButtons(){ $('btnExport').disabled=!(S.audio&&S.lines.length&&S.l
 // ---------- inputs ----------
 $('audioFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadAudio(f)}catch(err){status('Could not decode this audio file: '+err.message,'bad')}}};
 $('imgFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadImage(f)}catch(err){status('Could not open this image: '+err.message,'bad')}}};
-const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','aHead','aCap','aCred','oCred','yAll','anim','cutOn','minPause','keepPause','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
+const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','aHead','aCap','aCred','oCred','yAll','anim','cutOn','minPause','keepPause','keepIn','keepOut','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
 const STORE='captionStudio';
 function save(){ try{localStorage.setItem(STORE,JSON.stringify({v:Object.fromEntries(SAVED.map(i=>[i,$(i).value])),marks:S.marks}))}catch(e){} }
 function restore(){ try{const d=JSON.parse(localStorage.getItem(STORE));if(!d)return;SAVED.forEach(i=>{if(d.v[i]!=null)$(i).value=d.v[i]});S.marks=d.marks||{}}catch(e){} }
@@ -854,7 +869,7 @@ SAVED.forEach(id=>$(id).addEventListener('input',()=>{
   if(id==='imgH')$('ratio').value='free';
   if(id==='format'||id==='sCap'){measureAll();renderLines()}
   if(id==='heading'||id==='credit')renderPaint();
-  if(id==='minPause'||id==='keepPause')findPauses();
+  if(['minPause','keepPause','keepIn','keepOut'].includes(id))findPauses();
   showValues(); pauseInfo(); invalidate(id!=='trim'); updateButtons(); save() }));
 $('btnClearMarks').onclick=()=>{S.marks={};save();renderPaint();invalidate()};
 $('btnReset').onclick=()=>{try{localStorage.removeItem(STORE)}catch(e){} location.reload()};
