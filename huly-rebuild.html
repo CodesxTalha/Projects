@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huly 2.0</title>
+<meta name="claude:search" content="A dark landing page hero where a beam of white and violet light falls from the top, lands on the app panel, spreads along its top edge and pours off the right side. Drawn live on a plain 2D canvas with no video or WebGL, and moving the cursor near the beam stirs the glow and bends the background grid like fabric. Also called a laser beam hero, light waterfall or SaaS hero animation. All product content is sample data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 -1 38 34'%3E%3Crect x='-3' y='-3' width='38' height='38' rx='9' fill='%23090a0c'/%3E%3Cg fill='%23fff'%3E%3Cpath d='M2.600 5.500h8.200a2 2 0 0 1 1.860 1.260L20.200 26.500h-7a2 2 0 0 1-1.860-1.260L3.200 6.900Z'/%3E%3Cpath d='M30 5.500h-7.300a2 2 0 0 0-1.860 1.260l-2.850 7.100 4.200 10.600Z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090a0c;--ink:#f4f4f8;--soft:#a3a7b8;--dim:#74798c;--line:#1c1f24;--panel:#0b0c0e;--card:#15171b;--blue:#6f8dff;--warm:#ff9a6b;--violet:#b39bff}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;overflow:hidden;isolation:isolate;background:var(--bg)}
+/* one container: logo, headline, button and panel share its left edge, the sign-up button its right */
+.hero{--u:1;--top:clamp(400px,min(58.5vw,clamp(560px,75.3svh,728px)),728px)}
+/* The shape of the hero is bounded. Its height follows its width up to desktop, so tall screens can't stretch it (0.86 : 1 on tablets);
+   from there the content keeps one size, and past 1920 x 1080 the whole thing grows as one piece (--u, up to twice) instead of shrinking into the middle. */
+.fit{position:relative;z-index:3}.hero.big .fit{transform:scale(var(--u));transform-origin:50% 0}
+.wrap{position:relative;z-index:3;width:min(1216px,100% - 2*clamp(28px,5.5vw,112px));margin-inline:auto}
+.nav{display:flex;align-items:center;height:64px;font-size:15px;line-height:1;letter-spacing:-.01em}
+.logo{display:flex;align-items:center;gap:10px;width:147px;font-family:Figtree,Inter,sans-serif;font-weight:660;font-size:21px;letter-spacing:-.03em}
+.nav ul{display:flex;padding:0;list-style:none}
+.nav a.t{display:flex;align-items:center;gap:7px;height:44px;padding:0 12px;color:#fff;transition:color .2s}
+.nav a.t:hover{color:#a9b4e8}
+.nav .end{display:flex;align-items:center;margin-left:auto}
+.nav .end .t{padding:0 8px;margin-right:12px}
+.out{height:32px;margin-left:14px;padding:0 15px;border:1px solid #ffffff3d;border-radius:16px;background:none;color:#fff;font:700 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;position:relative;transition:border-color .2s}
+.out::after{content:"";position:absolute;inset:-7px -3px}
+.out:first-of-type{margin-left:0}
+.out:hover{border-color:#fff}
+.burger{display:none;gap:6px;align-content:center;width:44px;height:44px;margin:0 -12px 0 auto;padding:0 12px;border:0;background:none;cursor:pointer}
+.end+.burger{margin-left:0}
+.burger i{display:block;height:2px;width:20px;border-radius:1px;background:#fff}
+.burger[aria-expanded=true] i:nth-child(1){transform:translateY(8px) rotate(45deg)}.burger[aria-expanded=true] i:nth-child(2){opacity:0}.burger[aria-expanded=true] i:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+.wrap.nav{z-index:6}
+.logo,.burger{z-index:1}.logo{position:relative}.burger{position:relative}
+.sheet{position:fixed;inset:0;display:flex;flex-direction:column;padding:72px 20px max(28px,env(safe-area-inset-bottom));background:var(--bg);overflow-y:auto}
+.sheet a{display:flex;align-items:center;min-height:52px;border-bottom:1px solid #ffffff14;font-weight:500;font-size:16px;letter-spacing:-.01em}
+.sheet a:active{color:#a9b4e8}
+.sheet div{display:flex;gap:10px;margin-top:24px}.sheet .out{flex:1;max-width:220px;height:44px;margin:0;border-radius:22px;font-size:12.5px}
+@media(min-width:601px){.sheet{padding-inline:clamp(25px,4.150vw,46px)}}
+/* menu motion: the page darkens at once, a line of light runs under the header, rows settle one after another */
+.burger i{transition:transform .32s cubic-bezier(.3,.9,.25,1),opacity .15s}.burger{transition:transform .2s;-webkit-tap-highlight-color:transparent}.burger:active{transform:scale(.88)}
+.sheet{visibility:hidden;opacity:0;transition:opacity .16s,visibility 0s .16s}
+.hero.menu .sheet{visibility:visible;opacity:1;transition:opacity .12s linear}
+.sheet::before{content:"";position:absolute;left:0;right:0;top:64px;height:1px;background:linear-gradient(90deg,#8ea6ff00,#8ea6ff 35%,#fff 69%,#b79bff 85%,#b79bff00);transform:scaleX(0);transform-origin:69% 0;opacity:0}
+.hero.menu .sheet::before{animation:lit .75s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lit{0%{transform:scaleX(0);opacity:1}55%{transform:none;opacity:1}100%{transform:none;opacity:.22}}
+.sheet a{position:relative;border:0;-webkit-tap-highlight-color:transparent}
+.sheet a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:#ffffff1a;transform:scaleX(0);transform-origin:0 0;transition:transform .12s}
+.sheet a span,.sheet div{opacity:0;transform:translateY(14px);transition:opacity .1s,transform 0s .16s}
+.hero.menu .sheet a span,.hero.menu .sheet div{opacity:1;transform:none;transition:opacity .3s calc(var(--i)*36ms + 110ms),transform .5s cubic-bezier(.2,.85,.2,1) calc(var(--i)*36ms + 110ms)}
+.hero.menu .sheet a::after{transform:none;transition:transform .6s cubic-bezier(.2,.8,.2,1) calc(var(--i)*36ms + 110ms)}
+.hero.menu .sheet a:active span{transform:translateX(6px);transition:transform .15s}
+@media(min-width:861px){.sheet{display:none}}
+/* bar motion */
+.nav .main a.t{position:relative}
+.nav .main a.t::after{content:"";position:absolute;left:12px;right:12px;bottom:8px;height:1px;background:linear-gradient(90deg,#fff,#a9b4ff);transform:scaleX(0);transform-origin:100% 0;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.nav .main a.t:hover::after{transform:none;transform-origin:0 0}.nav .main a.t:hover{color:#fff}
+.end .t svg{transition:transform .5s cubic-bezier(.2,.8,.2,1)}.end .t:hover svg{transform:rotate(72deg) scale(1.12)}
+.logo svg{transition:transform .4s cubic-bezier(.2,.8,.2,1)}.logo:hover svg{transform:translateY(-2px)}
+.out{overflow:visible;transition:background .25s,color .2s,border-color .25s,transform .25s cubic-bezier(.2,.8,.2,1);-webkit-tap-highlight-color:transparent}
+.out:active{transform:scale(.95);background:#fff;color:#0a0b0e;border-color:#fff;transition-duration:.08s}
+@media(hover:hover){.out:hover{background:#fff;color:#0a0b0e;border-color:#fff}}
+.cta{transition:transform .25s cubic-bezier(.2,.8,.2,1)}.cta:active{transform:scale(.97)}
+.copy{height:calc(var(--top) - 64px);padding-top:calc((var(--top) - 64px)*.176)}
+h1{font-family:Figtree,Inter,sans-serif;font-weight:660;font-size:clamp(42px,5.55vw,80px);line-height:.975;letter-spacing:-.032em;margin-left:-.022em;padding-bottom:.12em;width:max-content;max-width:100%;background:linear-gradient(100deg,#fff 30%,#dcdcf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.copy p{margin-top:12px;color:#d3d5dc;font-size:18px;line-height:25px;letter-spacing:-.025em}
+/* the one button: a plain pill with a warm light inside. The light and its glow are painted once and only slide. */
+.cta{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:4px;width:240px;height:40px;margin-top:41px;padding:0 0 0 4px;border:0;border-radius:20px;background:none;color:#5a250a;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.face,.base,.warm,.warm i{position:absolute;pointer-events:none}
+.face{inset:0;z-index:-1;overflow:hidden;border-radius:inherit;background:#d0d0d0}
+.face::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ececec}
+/* the lamp: slightly wider than tall, white through cream and peach into the grey */
+.face i{position:absolute;left:-88px;top:50%;width:176px;height:116px;margin-top:-58px;will-change:transform}
+.face i::before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,#fffff6 8%,#fffef1 16%,#fffbe2 24%,#fdf6d4 33%,#faeac9 41%,#f4dac1 50%,#eed2c2 58%,#e6d0c5cc 67%,#dfd0c999 75%,#d7d0cc55 84%,#d0d0d000);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+/* its glow on the outside: hot rim, tight glow, wide haze. A faint copy warms the whole pill, the bright one travels with the lamp */
+.base,.warm i{border-radius:20px;box-shadow:0 0 0 1.500px #f5724b,0 0 8px 3.900px #f5724b,0 0 24px 8px #f5724b99}
+.base{z-index:-3;inset:0;opacity:.17}
+.warm{z-index:-2;left:-170px;top:-52px;width:340px;height:144px;overflow:hidden;will-change:transform;-webkit-mask:linear-gradient(90deg,#0000,#0001 8%,#0005 23%,#0009 34%,#000d 41%,#000 47%,#000 53%,#000d 59%,#0009 66%,#0005 77%,#0001 92%,#0000);mask:linear-gradient(90deg,#0000,#0001 8%,#0005 23%,#0009 34%,#000d 41%,#000 47%,#000 53%,#000d 59%,#0009 66%,#0005 77%,#0001 92%,#0000)}
+.warm i{left:170px;top:52px;width:var(--w,240px);height:40px;will-change:transform}
+.warm i::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 12px 4px #ff7d4d,0 0 38px 10px #ff6a3a99;opacity:0;transition:opacity .45s}
+.warm{animation:breathe 2.4s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.8}to{opacity:1}}
+.cta:hover .warm i::after{opacity:.75;transition-duration:.18s}
+.cta:active .warm i::after{opacity:1;transition-duration:.06s}
+.cta:active .face i::before{transform:scale(1.9);transition-duration:.16s}
+.cta svg{transition:transform .3s}
+.cta:hover svg{transform:translateX(3px)}
+.grid{position:absolute;pointer-events:none}
+.grid{z-index:1}
+.ghosts,.grid,.app::before{transition:opacity 1s .05s}
+.hero:not(.lit) .ghosts,.hero:not(.lit) .grid{opacity:.12}.hero:not(.lit) .app::before{opacity:0}
+.fade{position:absolute;z-index:4;inset:auto -100vw -2px;height:38%;pointer-events:none;background:linear-gradient(transparent,#090a0cd9 62%,var(--bg) 94%)}
+</style>
+<section class="hero" id="hero">
+  <canvas class="grid" id="grid" aria-hidden="true"></canvas>
+
+  <div class="ghosts" id="ghosts" aria-hidden="true">
+    <div class="g g0"><div>Talk to the first ten customers<br><b>High</b><b>Research</b><i></i></div></div>
+    <div class="g g1"><div class="on"><i></i>Write the brief</div><div><i></i>Build the page</div><div><i></i>Check on mobile</div></div>
+    <div class="g g2"><div><svg viewBox="0 0 18 18"><rect x="2" y="3" width="5" height="12" rx="1.500"/><rect x="11" y="3" width="5" height="7" rx="1.500"/></svg></div><div><svg viewBox="0 0 18 18"><path d="M2 5h14M2 9h9M2 13h12"/></svg></div><div><svg viewBox="0 0 18 18"><path d="M3 14V8M9 14V3M15 14v-4"/></svg></div><div><svg viewBox="0 0 18 18"><path d="M3 4h12v8H8l-3 3v-3H3z"/></svg></div><div><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.500"/><path d="M9 5.500V9l2.500 1.500"/></svg></div></div>
+  </div>
+  <div class="fit" id="fit">
+  <header class="wrap nav">
+    <a class="logo" href="#hero"><svg width="27" height="21" viewBox="2.200 5 28.200 22" fill="#fff" aria-hidden="true"><path d="M2.600 5.500h8.200a2 2 0 0 1 1.860 1.260L20.200 26.500h-7a2 2 0 0 1-1.860-1.260L3.200 6.900Z"/><path d="M30 5.500h-7.300a2 2 0 0 0-1.860 1.260l-2.850 7.100 4.200 10.600Z"/></svg>Vantry</a>
+    <nav class="main" aria-label="Main"><ul><li><a class="t" href="#app">Pricing</a></li><li><a class="t" href="#app">Resources</a></li><li><a class="t" href="#app">Community</a></li><li><a class="t" href="#app">Download</a></li></ul></nav>
+    <div class="end"><a class="t" href="#app"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="m8 .8 2.200 4.600 5 .7-3.600 3.500.9 5L8 12.200l-4.500 2.400.9-5L.8 6.100l5-.7Z"/></svg>Star us</a><button class="out" data-pulse>SIGN IN</button><button class="out" data-pulse>SIGN UP</button></div>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><i></i><i></i><i></i></button>
+    <nav class="sheet" id="sheet" aria-label="Menu" inert><a href="#app" style="--i:0"><span>Pricing</span></a><a href="#app" style="--i:1"><span>Resources</span></a><a href="#app" style="--i:2"><span>Community</span></a><a href="#app" style="--i:3"><span>Download</span></a><div style="--i:4"><button class="out" data-pulse>SIGN IN</button><button class="out" data-pulse>SIGN UP</button></div></nav>
+  </header>
+
+  <div class="wrap copy">
+    <h1>One workspace <br>for every team</h1>
+    <p>Vantry, a shared workspace, keeps your tasks, chats <br>and docs together on one simple board.</p>
+    <button class="cta" id="cta" data-pulse><span class="base" aria-hidden="true"></span><span class="warm" aria-hidden="true"><i></i></span><span class="face" aria-hidden="true"><i></i></span><span>SEE IN ACTION</span><svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6h15.500M12.500 2l4 4-4 4"/></svg></button>
+  </div>
+
+<style>
+.ghosts{position:absolute;inset:0;z-index:2;pointer-events:none;color:#93a5ff}
+.g{position:absolute;will-change:transform}
+.g>*{border-radius:9px;border:1px solid #8ea2ff2e;background:linear-gradient(#5b74ff17,#5b74ff26)}
+.g svg{display:block;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+/* one column, 156 wide: every piece starts and ends on the same two lines */
+.g{left:calc(var(--bx)*1px + 138px*var(--k));width:calc(156px*var(--k));color:#8f9cd8;font-size:calc(11px*var(--u));line-height:1.35}
+.g0{top:calc(var(--ty)*1px - 504px*var(--k));opacity:.42}
+.g0>div{border-radius:4px;padding:calc(10px*var(--u));height:calc(124px*var(--k))}
+.g0 b{display:inline-block;margin:8px 4px 0 0;padding:1px 7px;border-radius:7px;font-weight:500;color:#10142c;background:#8493e0}
+.g0 i{display:block;height:4px;margin-top:20px;border-radius:2px;background:linear-gradient(90deg,#8f9cd8 60%,#8f9cd833 60%)}
+.g1{top:calc(var(--ty)*1px - 348px*var(--k));display:grid;gap:4px;opacity:.5}
+.g1 div{display:flex;align-items:center;gap:6px;height:calc(28px*var(--u));padding:0 6px;border-radius:4px}
+.g1 i{width:15px;height:15px;border:1px solid #8f9cd888;border-radius:3px}
+.g1 .on i{background:#8f9cd877}.g1 .on{text-decoration:line-through}
+.g2{top:calc(var(--ty)*1px - 96px*var(--k));display:flex;justify-content:space-between;color:#7f93ff;opacity:.7}
+.g2 div{width:calc(28px*var(--u));height:calc(28px*var(--u));display:grid;place-items:center;border:0;border-radius:5px;background:#5670ff42}
+.g2 svg{width:calc(15px*var(--u));height:calc(15px*var(--u))}
+@media(max-height:820px){.g0{display:none}}
+</style>
+
+<style>
+.app{position:relative;z-index:3;border-radius:12px;background:var(--panel);display:grid;width:1024px;transform:scale(var(--z,1));transform-origin:0 0;grid-template-columns:220px minmax(0,1fr) 244px;height:590px;font-size:13px;line-height:1.4;color:var(--soft);cursor:default;user-select:none}
+.app::before{content:"";position:absolute;inset:-1px;z-index:2;border-radius:13px;pointer-events:none;box-shadow:inset 0 0 0 1px #fddeb9,inset 0 0 2px 1.500px #b58f73cc,inset 0 0 7px 2px #6b5444b0;-webkit-mask:linear-gradient(90deg,transparent 20%,#000 52%),linear-gradient(#000 55%,transparent 88%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent 20%,#000 52%),linear-gradient(#000 55%,transparent 88%);mask-composite:intersect}
+.app::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff12}
+.slot{position:relative;width:84.21%;height:calc(590px*var(--z,1))}
+.side{padding:18px 12px}
+.side h2,.board h2,.feed h2{font-weight:500;font-size:16px;line-height:20px;color:var(--ink);letter-spacing:-.01em}
+.side h2{padding:0 10px 14px}
+.side p{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px}
+.side p.on{background:#ffffff0d;color:var(--ink)}
+.side p i{width:8px;height:8px;border-radius:3px;background:var(--c)}
+.side p b{margin-left:auto;font-weight:400;font-size:13px;color:var(--dim)}
+.side hr{border:0;border-top:1px solid var(--line);margin:12px 10px}
+.ring{display:flex;align-items:center;gap:12px;margin:14px 10px 0;font-size:13px}
+.ring b{display:block;color:var(--ink);font-weight:500;font-size:14px}
+.board{margin:8px 0 0;padding:7px 16px 0;background:#111214;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;overflow:hidden}
+.board header{display:flex;align-items:center;gap:12px}
+.faces{margin-left:auto;display:flex}
+.av{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;color:#0c0e11;background:var(--c)}
+.faces .av{margin-left:-7px;box-shadow:0 0 0 2px #121417}
+.tabs{display:flex;gap:24px;margin:14px -16px 14px;padding:0 16px;border-bottom:1px solid var(--line)}
+.tabs span{padding:8px 0;color:var(--dim)}
+.tabs .on{color:var(--ink);margin-bottom:-1px;box-shadow:inset 0 -1px var(--blue)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cols h3{display:flex;align-items:center;gap:8px;font-weight:500;font-size:13px;color:var(--ink);padding-bottom:10px}
+.cols h3 i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.cols h3 small{font-size:13px;color:var(--dim)}
+.card{padding:11px 12px;margin-bottom:8px;border-radius:6px;background:var(--card);border:1px solid #20232a;color:#dcdee8;transition:border-color .3s,background .3s}
+.card:hover{border-color:#3b4470;background:#181b22}
+.card div{display:flex;align-items:center;gap:6px;margin-top:11px;font-size:13px;color:var(--dim)}
+.tag{font-size:12px;padding:1px 8px;border-radius:10px;color:#0c0e11;background:var(--c)}
+.card .av{width:22px;height:22px;margin-left:auto}
+.feed{padding:18px 14px 0 16px}
+.feed h2{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.feed article{display:flex;gap:11px;padding:14px 0;border-bottom:1px solid var(--line)}
+.feed b{font-weight:500;color:var(--ink)}
+.feed small{display:block;margin-top:5px;font-size:13px;color:var(--dim)}
+.wrap.note{z-index:5;padding:18px 0 26px;font-size:13px;color:#5d6273}
+.strip{padding-top:26px}
+.strip p{color:#8d909b;font-size:15px;line-height:20px}
+.belt{overflow:hidden;margin-top:8px;-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 88%,transparent)}
+.belt ul{display:flex;width:max-content;margin:0;padding:0;list-style:none;font-weight:600;font-size:16px;line-height:24px;animation:belt 36s linear infinite}
+.belt li{white-space:nowrap}.belt li::after{content:"";display:inline-block;width:4px;height:4px;margin:0 16px;border-radius:50%;background:#5d606b;vertical-align:middle}
+@keyframes belt{to{transform:translateX(-25%)}}
+@media(max-width:1080px){.g0,.g1,.nav .end .t{display:none}
+.wrap{width:calc(100% - 2*clamp(25px,4.150vw,46px))}
+.copy{padding-top:max(16px,calc((var(--top) - 64px)*.305 - 85px))}
+h1{font-size:clamp(42px,6.8vw,60px)}
+.copy p{font-size:clamp(16px,1.750vw,18px);line-height:1.4}.cta{margin-top:clamp(26px,3.7vw,40px)}
+.slot{width:94.5%}.fade{height:46%}
+.strip{margin-top:-30px;padding-top:0}.strip p{font-size:14px}.belt ul{font-size:15px}.wrap.note{padding:14px 0 16px}}
+@media(max-width:860px){.nav nav.main,.g2{display:none}.burger{display:grid}.nav .end{margin-right:22px}.nav .end .out{display:none}.nav .end .t{display:flex;margin:0}}
+@media(max-width:720px){.copy p{max-width:300px}.copy p br{display:none}}
+@media(max-width:600px){
+.end+.burger{margin-left:auto}
+.hero{min-height:0}
+.wrap{width:auto;margin-inline:20px}
+.slot{width:calc(100% + 4px);margin-left:-4px}
+.nav{height:60px}.nav .end{display:none}.logo{font-size:20px}
+.copy{height:auto;padding:24px 0 17.5vw}
+h1{font-size:clamp(23px,7.2vw,33px);line-height:1}
+.copy p{max-width:57vw;margin-top:6px;font-size:clamp(12.5px,3.6vw,16px);line-height:1.36;letter-spacing:-.03em;text-wrap:balance}
+.cta{width:51vw;margin-top:18px}
+.hero::before{content:"";position:absolute;z-index:2;inset:0 0 auto;height:150px;background:linear-gradient(var(--bg) 38%,transparent);pointer-events:none}
+.app::before{box-shadow:inset 0 0 0 2.500px #fddeb9,inset 0 0 6px 4px #b58f73aa,inset 0 0 18px 5px #6b544490}
+.strip{margin-top:0;padding-top:2px}.fade{height:38%}.wrap.note{padding:18px 0 26px}.strip p{font-size:14px}.belt{margin-top:6px}.belt ul{font-size:15px}.belt li::after{margin:0 12px}
+}
+</style>
+  <div class="wrap">
+    <div class="slot" id="slot"><div class="app" id="app" role="img" aria-label="Sample project board with task columns and an activity feed">
+      <aside class="side"><h2>Workspace</h2><div id="projects"></div><hr><div class="ring"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke-width="4"><circle cx="20" cy="20" r="16" stroke="#23262e"/><circle cx="20" cy="20" r="16" stroke="#ff9a6b" stroke-linecap="round" stroke-dasharray="68 101" transform="rotate(-90 20 20)"/></svg><span><b>27 of 40 done</b>This week</span></div></aside>
+      <div class="board"><header><h2>Spring launch</h2><div class="faces" id="faces"></div></header><div class="tabs"><span class="on">Board</span><span>List</span><span>Timeline</span></div><div class="cols" id="cols"></div></div>
+      <aside class="feed"><h2>Activity</h2><div id="feed"></div></aside>
+    </div><div class="fade"></div></div>
+  </div>
+  <div class="wrap strip"><p>Everything a small team needs:</p><div class="belt" aria-label="Tasks, chat, docs, calendar, files, goals and reports"><ul id="belt" aria-hidden="true"></ul></div></div>
+  <p class="wrap note">Every name and task here is sample content.</p>
+  </div>
+</section>
+
+<script>
+const HR=[700,620,540,460,380,300,240,200,170,140,120,100,85,70,55,42,32,22,14,9,6,4,2],
+  PS=[-0.2,0,0.15,0.3,0.45,0.6,0.8,1,1.3,1.7,2.2,3],
+  LEFT={W:[0.6,0.8,1.5,3.1,3.5,5.0,6.1,8.0,9.9,12.5,13.7,15.9,21.1,27.4,35.4,46.6,58.9,77.2,105.1,140.2,295.8,423.8,461.4],
+    V:[1.5,4.1,6.9,8.7,9.7,11.0,12.9,16.8,21.4,27.4,33.5,42.5,51.7,68.7,90.6,129.6,186.5,240.0,300.0,349.1,483.1,547.1,578.5],
+    C:["878eb38189af7d84ac777ea87078a469719f5e659750588e444d8a374085364083283368",
+"c7d5ecc0ceebb8c8e9afc0e8a3b7e796ace7859fe9768fe86278dc4b5bbb2d387a1c223f",
+"e3f0f9daeaf8d2e3f7c8dbf7bad1f7aac2f790a8f7768df55567d139479b212957131831",
+"e8f6fddeeffcd3e5fbc5d9fab4caf9a4bbf98ea4f9768bf35567cc364599212b65131833",
+"e8f7fddff0fcd5e8fbc9dcfbbbcffaabc0fb92a6f9768aed5060bd2e3c881c265c0f1325",
+"e9f6fedfeefdd5e6fdc8dafcb9ccfba8bbfa90a3f77688ea5464c4344192212c6a131a37",
+"e5edf9dce5f9d3ddf9c7d2f8b9c5f7a9b6f78f9df07684e15460b936418d222b65151b3b",
+"e6ecf6dce5f6d1dcf6c6d1f7b9c4f6abb6f6929cf07680dd555fbb394391262f691a2045",
+"e7ecf5dbe3f7cdd7f5c3ccf5bac2f6aeb5f7949bf2777ede5860bd3e47962c3471202855",
+"edeef8dddff6ced2f5c7ccf8bec2f8afb3f7959af0777cde6066c34850a0373f82293368",
+"ededf8dfdef9d0d1f8cccef9c3c5f9b2b3f89497ed777bdb6167c24b54a23d478c2b3668",
+"edecfae0dffbd4d4f9cecffabfc0f9aaaaf48e8fe6777bd7646bc1525cac4350962a345e",
+"ebebfbe0e0fbd1d0f9c2c1f8b0aff39d9ceb8a8ce1777bd36970c25b65b64e5ca8303d6c",
+"edeefae0dffad0cdfabab8f5a7a6ec9999e7898add787dd16d75c5616dbe4f62ab2e3b64",
+"f1f2fae0dffaccc9f9b3b1f2a1a0e99293e2878ad97b81d0727dcb6677ca4960a3293456",
+"f4f5fae0e0f9c7c5f7a8a7ec9999e39495df8c91d9858ed67c8dda5b78cd374a76161e32",
+"f5f6fae0dff9bfbdf59f9fe99c9ce5989cde97a1e190a0e27e9ce64267ac0d1118090b0f",
+"f6f7fae0e0f9c0c0f5aaabeca9abeda9b0edaab9f0a1baf1739ee13349700a0d100a0d10",
+"f5f6fbe1e1fac6c7f7b9bdf3bcc2f7bac5f8b1c6f89dbff55a88c51e28390b0f120b0f12",
+"f3f4fce1e3fbced2f9cdd5facbd7fbc4d5fab2ccfa83aae74f77b01f2c3e0d13180b0f13",
+"f3f9fde1effccfe3fbc1dbfabad6f8b0cff49abbe97b9cce4c5e7f202a390b10140b0f12",
+"eef5fce0eefcd2e6fac6dcf9afc6ed9eb4de92a6c7788aa94c59731f27340b10130b1013",
+"eef1f4e1eaf4d6e1f1c5d3eab8c7e0acbbd291a0b9707d9540495e161c260b10130b1013"]},
+  RIGHT={W:[2.7,2.9,3.3,4.8,4.9,5.8,5.6,6.0,6.9,9.0,11.0,13.6,16.9,23.5,33.1,47.2,63.1,91.2,125.3,150.9,205.5,296.5,313.2],
+    V:[3.7,7.1,10.0,10.8,10.6,11.2,11.1,12.1,13.8,17.5,21.9,28.3,36.6,52.0,73.2,105.3,140.2,184.9,218.7,237.6,312.2,376.3,391.4],
+    C:["8b8fa88388a47d81a0767b9b6f7497686d925e638d555b894b5288404887374188323e84",
+"d0d9e6c0cce1b0bfdc9fb2db91a8dd87a2e17e9ae37693e46783e4546cd94459c2313f8a",
+"ecf4f8dce9f5caddf4b6d0f4a7c5f69bbcf88babf77694f5526ce83d53cc3242ad2a346d",
+"ecf6fcdeeefbd0e4f9c1d9f7b1ccf6a1bef68ca9f67690f5536add3c50b932419e283265",
+"ebf6fcdfeefad3e5f8c4daf7b4ccf5a4bcf58ca4f4768cee5366cb36479e2b3983212a53",
+"eaf6fddeedfbd2e4f9c3d8f7b3c9f5a3b9f48ca2f1768bea5466c836469d2936801e2858",
+"e5ebf8dde5f7d4ddf6c8d3f4b9c6f2a8b7ef8fa0e97687dd5462bc3642912530701b234a",
+"e3e5f5dcdff5d4d9f5c9cff4bbc2f1a8b2ef909be97682de545ebb373f8e242d671a2146",
+"e3e3f4dbdcf3d2d3f2c5c8f1b7baf0a5aaee8c91ea767be1565ac03b4195282e6b1a234f",
+"e7e4f6ddd9f5d2cff4c5c2f3b5b3f3a5a3f28c8aed7674e45c5bca43449f31357920295f",
+"eae4f7dfd7f5d4cbf4c7bef5b7aff4a69ef48e87f1766ee25f58c84a47a335387e202b60",
+"ece4fae0d5f7d3c6f7c4b7f8b3a7f7a397f5887ceb776ae0655ac74e4b9f353a79222e69",
+"eee3f9e0d1f7d0c0f7c0b0f8ae9ff69c8df08676e67769db665cbf4c4a97323974233274",
+"f0e5fae0d1f8cdbdf8bcabf8aa98f39885eb8775e17869d1635ab348498e353e7f203076",
+"f3ecfae0d1f9ccbbf8baa8f7a793ef9883e68675d9786ac75f5aa7484b903a448e14246a",
+"f5f1f9e0d3f9cfbef8bca9f4aa95eb9c87e28978d3786cc1615ea94b509e28347d0e1c62",
+"f5f1fae0d4f8d1c0f8bfaaf2ad98e99d89df8b7bd1786fc36060b63c4497212d7b11206b",
+"f0eafae1d2facfbcf7baa5efa996e69b8bde8a7fd67873cc595ec0313d96202e82132375",
+"f0e8fae1d2facebcf7b9a7f1a899e99b8ee28b82dd7877d9535cc92c3a981f2f8a122379",
+"f0e7fbe1d1fbccbcf8b9aaf2a99dec9c92e88b85e47877df535fd02c3b9d1f308e14257d",
+"f4e9fce1d0fbd2c2f8cabbf5c6b7f5c6b6f5bdaff3727de4152783152783152783152783",
+"f6effde0dcfa6477da324297324294324294324294223592162985162985162985162985",
+"f4f5f5e0e8f9304bb4172c87172c87172c87172c87172c87172c87172c87172c87172c87"]},
+  SD=[-6,0,6,14,25,40,60,85,115,150,190,235,280,330,380,420,460,520],
+  SE=[1,3,5,8,11,14,18,23,29,36,44,54,66,80,100,130,170,220],
+  SC=["384dbd2b42b0243aa51d309717298a14257f0f20740a1a64061357030f49000a3b00032f00002600001f00001800001300000d000104",
+"c3cff889a1ef5879dc3251b41f3994152c81102072091862051150010b4100063400012900002100001b00001800001200000d000205",
+"fcfcfbeef9fbb4dbf65a92df325fad1b3b8612226f0b185f06114e020c3f00053000022800002100001c00001800001300000d000205",
+"f9f9f9fdfdfdeafcfc94e2f8569cdc2f62a51832790e1c63091451040f4001083300042b00002300011c00001800001500010e000205",
+"f9f9f9fdfdfdfbfdfdccfcfa88dff74d95d82550991629770b1a5d081245030c3700082d00042600011e00021a000114000310010308",
+"f9f9f9fdfdfdfdfdfdfbfdfed8fdfb9ef6fb53a3e42b539f1b2d7d11205b0a1543071037030a2c02082303081f02061801051202040a",
+"f9f9f9fdfdfdfdfdfdfdfdfdfdfdfdf2fdfdacfcfa59acec2d56a52135821a2b67131f4d0e17390b122c0a0f24070c1d04091605070d",
+"f9f9f9fdfdfdfdfdfdfdfdfdfdfdfdfdfdfdf5fdfda5fcfb56b0f13159ad293f8b20326d19254f131b3b10152b0d1222090d1a080a11",
+"f9f9f9fcfafcfcf8fcfdfcfcfdfdfdfdfbfdfbf3fbedfdfc9efcfc5abaf23a5fbd2d458e24356e1d2a50161e381117290e13200b0d16",
+"f8f8f8f9f9faf5f4f7faf3f8fcf5fafcf6fcfeeefdfac2fbcdd2fb8ce0fc5c98fb405ec830478f28396f1f2b4f181f351318260e121c",
+"f6f6f8f8f8fbf5f5f9f3f4f8f2f3f7f5f2f6fcf4fafadcfbeba1faac95fa758df85476f7425eca34498f293968202946181d30121721",
+"f3eee5f6f3e7f4eee0f4e5d5f5dcd2f2e1def1f2f6f8f3fbf9c7f9d597fb9584fa6879f8526ef3445dc23345812834581d243c141926",
+"f3d3c2f4dacaf5dfd1f4ded3f4d6cef3d0cdf3e3e9f3f4faf1e4fae3b6fbc096fb847dfa6674f4516ae140529e2f3c67212a45171c2b",
+"eebeb5edc3bdedc8c5edcecbeccbcce9c2c8e4c2d0e3d9f3dedffad9c2fbc8a3fba98bfc7877df606bd44c5baf364270252e4b181e2e",
+"d6a2a5d4a3a9d4a5afd1a8b4cca7b8c7a3b8c19cb7bca2c4b8abd8b2a6daac92d7a284ec8572cf6a65ae50559c3a4170232942161b2a",
+"8360658161668060687d6068795f69765e6a7159696d586b6a5b716659746154715d4d755849794740643e3c612f33551c2032111621",
+"3c2c2f3a2c2e392c2e372b2e362a2e35292f33282e30272d2e272d2d272e2b262d28222d28212f231f2c201f2c1d1e2d13151e0c0e14",
+"0d0d0e0d0d0d0d0d0d0c0c0e0c0c0e0c0c0e0c0c0f0c0c0f0c0c0f0c0c0f0a0c0f0b0b0e090b0d090b0d090a0d080a0d080a0c07090b"],
+  HAZE=[[-201,-24,203,142,40,52,110],[-522,399,111,580,20,19,21],[7,-421,51,329,20,29,85],[-58,-28,339,53,61,57,63],[-414,-285,156,136,-7,-10,-8],[-172,-616,308,74,19,16,23],[261,-464,264,115,31,32,50],[32,-548,87,90,19,26,75],[377,-140,186,84,5,13,36],[222,-23,149,135,22,33,99],[541,-164,148,248,-9,-15,-20],[534,-435,149,107,-13,-12,-13],[464,294,116,193,24,26,46],[-733,193,28,132,12,12,18],[148,-284,373,112,11,11,22],[164,-154,60,75,8,14,41],[-455,-15,171,18,22,29,43],[288,-17,61,27,9,12,28],[-369,-7,185,86,18,48,95],[-80,-100,151,82,32,28,55],[375,-23,97,67,-23,-23,-3],[-405,-42,185,0,0,0,0]];
+
+/* LightFall: a beam of light that falls on a DOM element, spreads along its top
+   edge and pours off its right side. CPU only: no WebGL, no video, no libraries.
+
+   new LightFall(stageEl, targetEl, { at: 0.69 })
+
+   How it works
+   1. build()  runs once per layout. For every buffer pixel it works out which
+      streamline of light it sits on (p) and how far down the flow it is.
+   2. draw()   runs per frame. It nudges p with a travelling wave plus drifting
+      streaks and reads the colour from a table. About three lookups per pixel. */
+const NZ = 96, NS = 288, NC = 64, NP = 256, P0 = -0.4, PSTEP = 3.4 / 255;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v) };
+const rgb = (s, i) => { const n = parseInt(s.substr(i * 6, 6), 16); return [n >> 16, n >> 8 & 255, n & 255] };
+
+// Colour of the solid core at each height in HR.
+const CORE = ['a0a7b5','d4deea','f1f8fa','fafdfc','fcfdfd','fcfcfd','fafbfd','f9fafd','f9f9fd','fafafd','fbfbfd','fcfcfd','fcfcfd','fdfdfd','fdfdfd','fdfdfe','fefefe','fefefe','ffffff','ffffff','ffffff','ffffff','ffffff'];
+// The colour ramps are time averages, which read slightly thin; widen the foot to match.
+HR.forEach((h, i) => { const wide = smooth(160, 70, h); LEFT.W[i] *= h < 7 ? .9 : h < 12 ? 1 : 1 + .1 * wide; LEFT.V[i] *= h < 12 ? .95 : 1 + .04 * wide; if (h > 7) RIGHT.W[i] *= h < 25 ? .92 : 1 + .02 * wide });
+// The film along the top edge stays lit right up to the corner.
+[21, 22].forEach((i, n) => { RIGHT.W[i] = [330, 430][n]; RIGHT.V[i] = [470, 620][n]; RIGHT.C[i] = RIGHT.C[20] });
+
+// How strongly the 2 s wave swells the white core (A1) and the glow (A2), and its phase (core ph1, glow ph2), per height in HR.
+const SWELL = {
+  L: { a1: [.05,.05,.06,.08,.1,.12,.12,.1,.09,.1,.13,.17,.22,.24,.23,.2,.17,.16,.18,.24,.2,.12,.08],
+       a2: [.03,.04,.06,.08,.09,.1,.16,.2,.23,.24,.3,.37,.39,.42,.5,.5,.28,.14,.11,.1,.08,.06,.05],
+       ph1: [330,260,185,110,40,-16,-54,-105,-143,-176,-203,-226,-252,-274,-294,-310,-321,-334,-352,-372,-390,-400,-405],
+       ph2: [330,260,185,110,20,-64,-124,-167,-199,-231,-251,-266,-274,-284,-301,-324,-366,-430,-485,-525,-560,-575,-580] },
+  R: { a1: [.04,.04,.04,.04,.05,.08,.15,.22,.25,.22,.2,.21,.19,.15,.13,.1,.08,.05,.06,.08,.05,.02,.01],
+       a2: [.02,.03,.04,.05,.05,.05,.08,.1,.13,.15,.16,.16,.18,.19,.18,.19,.2,.18,.14,.1,.05,.02,.01],
+       ph1: [330,250,170,90,20,-20,-36,-56,-80,-112,-142,-172,-202,-234,-268,-298,-323,-342,-358,-374,-390,-400,-405],
+       ph2: [330,250,170,90,0,-79,-100,-125,-149,-189,-216,-239,-253,-264,-276,-298,-333,-396,-455,-484,-500,-510,-515] }
+};
+
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+
+// Tileable value noise, w x h (powers of two), summed octaves [cellsX, cellsY, weight]
+function noise(w, h, oct, seed) {
+  const out = new Float32Array(w * h), rnd = mulberry(seed);
+  for (const [cx, cy, wt] of oct) {
+    const g = Float32Array.from({ length: cx * cy }, rnd);
+    for (let y = 0; y < h; y++) {
+      const fy = y / h * cy, y0 = fy | 0, ty = fy - y0, sy = ty * ty * (3 - 2 * ty), r0 = y0 * cx, r1 = (y0 + 1) % cy * cx;
+      for (let x = 0; x < w; x++) {
+        const fx = x / w * cx, x0 = fx | 0, tx = fx - x0, sx = tx * tx * (3 - 2 * tx), x1 = (x0 + 1) % cx;
+        out[y * w + x] += wt * lerp(lerp(g[r0 + x0], g[r0 + x1], sx), lerp(g[r1 + x0], g[r1 + x1], sx), sy);
+      }
+    }
+  }
+  return out;
+}
+
+const Tables = (() => {
+  // height -> fractional row in HR
+  const NH = 2920, node = new Float32Array(NH);
+  for (let i = 0; i < NH; i++) {
+    const h = clamp(i / 4, 2, 700); let k = 0;
+    while (k < HR.length - 2 && HR[k + 1] > h) k++;
+    node[i] = k + clamp((Math.log(HR[k] + 3) - Math.log(h + 3)) / (Math.log(HR[k] + 3) - Math.log(HR[k + 1] + 3)), 0, 1);
+  }
+  const at = (a, n) => { const i = Math.min(n | 0, a.length - 2); return lerp(a[i], a[i + 1], n - i) };
+  // measured heights are few, so blend between them on a log scale: every edge becomes one clean arc
+  const xs = HR.map(h => Math.log(h + 3)), x0 = xs[HR.length - 1], x1 = xs[0], M = 420;
+  const curve = (a, sigma = .15) => {
+    const raw = new Float32Array(M), out = new Float32Array(M), step = (x1 - x0) / (M - 1), R = Math.ceil(sigma * 2.6 / step);
+    for (let m = 0; m < M; m++) { const x = x0 + m * step; let k = 0; while (k < HR.length - 2 && xs[k + 1] > x) k++; raw[m] = lerp(a[k], a[k + 1], clamp((xs[k] - x) / (xs[k] - xs[k + 1]), 0, 1)) }
+    for (let m = 0; m < M; m++) {
+      let s = 0, n = 0;
+      for (let d = -R; d <= R; d++) { const q = m + d, v = q < 0 ? 2 * raw[0] - raw[-q] : q >= M ? 2 * raw[M - 1] - raw[2 * M - 2 - q] : raw[q], g = Math.exp(-((d * step / sigma) ** 2) / 2); s += v * g; n += g }
+      out[m] = s / n;
+    }
+    return Float32Array.from({ length: NH }, (_, i) => { const m = clamp((Math.log(clamp(i / 4, 2, 700) + 3) - x0) / step, 0, M - 1.001), j = m | 0; return lerp(out[j], out[j + 1], m - j) });
+  };
+  const side = (S, W) => {
+    const lw = S.W.map(Math.log), lv = S.V.map(Math.log);
+    const w = curve(lw, .13), v = curve(lv, .13);
+    return { W: w, D: v.map((q, i) => Math.max(q - w[i], .2)), a1: curve(W.a1), a2: curve(W.a2), ph1: curve(W.ph1), ph2: curve(W.ph2) };
+  };
+  const L = side(LEFT, SWELL.L), R = side(RIGHT, SWELL.R);
+  // colour table: rows = position along the flow, columns = distance from the core
+  const lut = new Uint32Array((NZ * 2 + NS) * NP), P = [P0, ...PS];
+  const pack = (c, a) => ((a * 255 + .5 | 0) << 24 | (c[2] * a + .5 | 0) << 16 | (c[1] * a + .5 | 0) << 8 | (c[0] * a + .5 | 0)) >>> 0;
+  // these run 120,000 times at start-up, so they write into shared arrays: throwaway ones would make the browser reserve 16 MB for them
+  const list = s => { const o = new Float64Array(s.length / 2); for (let i = 0; i < o.length; i++) o[i] = parseInt(s.substr(i * 2, 2), 16); return o };
+  const A = new Float64Array(3), B = new Float64Array(3), C = new Float64Array(3);
+  const ramp = (o, row, pos, x) => {
+    let k = 0; while (k < pos.length - 2 && pos[k + 1] < x) k++;
+    const t = clamp((x - pos[k]) / (pos[k + 1] - pos[k]), 0, 1); k *= 3;
+    for (let c = 0; c < 3; c++) o[c] = lerp(row[k + c], row[k + 3 + c], t);
+  };
+  const blend = f => { for (let c = 0; c < 3; c++) C[c] = lerp(A[c], B[c], f); return C };
+  const vivid = (c, k) => { const g = c[0] * .3 + c[1] * .5 + c[2] * .2; for (let i = 0; i < 3; i++) c[i] = clamp(g + (c[i] - g) * k, 0, 255); return c };
+  [LEFT, RIGHT].forEach((S, s) => {
+    const rows = S.C.map((c, i) => { const core = CORE[i], a = rgb(core, 0), b = rgb(c, 0); return core + a.map((v, k) => Math.round(lerp(b[k], v, .6)).toString(16).padStart(2, '0')).join('') + c.slice(6) }).map(list);
+    for (let z = 0; z < NZ; z++) {
+      const n = z / (NZ - 1) * (HR.length - 1), i = Math.min(n | 0, HR.length - 2), f = n - i;
+      const h = lerp(HR[i], HR[i + 1], f), foot = smooth(130, 80, h) * smooth(4, 9, h);
+      const f0 = lerp(1.7, 1.15, foot), f1 = lerp(3, 2.1, foot);
+      for (let j = 0; j < NP; j++) {
+        const p = P0 + j * PSTEP; ramp(A, rows[i], P, p); ramp(B, rows[i + 1], P, p); const sat = 1 + .22 * smooth(170, 90, h) * smooth(6, 30, h) * smooth(.1, .6, p);
+        lut[(s * NZ + z) * NP + j] = pack(vivid(blend(f), sat), 1 - smooth(f0, f1, p));
+      }
+    }
+  });
+  const eMax = Math.log(1 + 220 / 3), eOf = j => 3 * (Math.exp(j / 255 * eMax) - 1);
+  const spill = SC.map(list);
+  for (let z = 0; z < NS; z++) {
+    const n = z / (NS - 1) * (SD.length - 1), i = Math.min(n | 0, SD.length - 2), f = n - i, d = lerp(SD[i], SD[i + 1], f), e0 = lerp(5, 90, smooth(6, 80, d)), e1 = lerp(17, 220, smooth(3, 80, d)), end = smooth(505, 400, d);
+    for (let j = 0; j < NP; j++) {
+      const e = eOf(j); ramp(A, spill[i], SE, e); ramp(B, spill[i + 1], SE, e);
+      lut[(2 * NZ + z) * NP + j] = pack(blend(f), (1 - smooth(e0, e1, e)) * end);
+    }
+  }
+  const spillNode = d => { let k = 0; while (k < SD.length - 2 && SD[k + 1] < d) k++; return k + clamp((d - SD[k]) / (SD[k + 1] - SD[k]), 0, 1) };
+  // travelling wave: slow swell, quicker release
+  const wave = new Int16Array(1024);
+  for (let i = 0; i < 1024; i++) { const a = i / 1024 * Math.PI * 2; wave[i] = Math.round(256 * (Math.cos(a) + .28 * Math.cos(2 * a - 1.27))) }
+  // streaks: fine across the flow, long along it. 128 rows (across) x 512 (along)
+  const st = noise(512, 128, [[3, 12, .3], [5, 28, .4], [7, 52, .3]], 7), streak = Int8Array.from(st, v => clamp((v - .5) * 300, -127, 127));
+  const c1 = noise(512, 256, [[5, 4, .56], [11, 9, .27], [24, 20, .15], [50, 40, .08]], 21), c2 = noise(512, 256, [[4, 3, .64], [9, 7, .26], [20, 15, .15], [42, 32, .07]], 5);
+  return { node, L, R, lut, eMax, eOf, spillNode, wave, streak, cloudA: Uint8Array.from(c1, v => v * 255), cloudB: Uint8Array.from(c2, v => v * 255) };
+})();
+
+const PANEL = 0xff0c0a09 >>> 0;
+
+class LightField {
+  /* w,h: buffer size. g: geometry in css px {S, L, T, R, H, rad, X, k}
+     k is the size of the effect relative to a 1022 px wide target */
+  constructor(w, h, g) {
+    const N = w * h; Object.assign(this, { w, h, g, N });
+    const { S, L, T, R, H, rad, X, k } = g, { node, L: TL, R: TR, eMax, spillNode } = Tables;
+    // Only pixels the beam reaches (about one in seven) keep flow data. They are stored back to back:
+    // spans lists each run as [first pixel, end pixel, where its data starts], first[y] is a row's first run.
+    let room = N >> 2, n = 0, row = new Uint16Array(room), pi = new Int16Array(room), wi = new Uint16Array(room), ni = new Uint16Array(room), gw = new Uint8Array(room), gn = new Uint8Array(room), vi = new Uint16Array(room);
+    const fit = size => { const f = a => { const b = new a.constructor(size); b.set(a.subarray(0, n)); return b }; row = f(row); pi = f(pi); wi = f(wi); ni = f(ni); gw = f(gw); gn = f(gn); vi = f(vi); room = size };
+    const first = this.first = new Int32Array(h + 1), smokeRows = this.smokeRows = Math.min(h, Math.ceil(T * S));   // smoke only touches the band above the target
+    const bg = this.bg = new Uint32Array(N); this.back = new Uint32Array(N); this.out = new Uint32Array(N);
+    const smk = this.smk = new Uint8Array(w * smokeRows), lit = this.lit = new Uint8Array(w * smokeRows), on = this.on = new Uint8Array(N), free = this.free = new Uint8Array(N);
+    const rnd = mulberry(3), spans = [];
+    const armL = (X - L) / k, armR = (R - X) / k, top = T / k, r = rad / k;
+    this.top = top;
+    const reach = k < .6 ? 570 : 690, hFit = top > reach ? (reach - 300) / (top - 300) : 1;                    // tall stages stretch the thin upper beam
+    const warp = (a, arm, ref) => a < 140 || arm <= 140 ? a : 140 + (a - 140) * (ref - 140) / (arm - 140);
+    this.warpL = a => warp(a, armL, 705); this.warpR = a => warp(a, armR, 317); this.hFit = hFit;
+    const dFit = 490 / (H / k);
+    const bx = new Float32Array(w * HAZE.length), by = new Float32Array(h * HAZE.length);
+    for (let x = 0; x < w; x++) { const n = ((x + .5) / S - X) / k, u = n < 0 ? -warp(-n, armL, 705) : warp(n, armR, 317); for (let b = 0; b < HAZE.length; b++) { const q = (u - HAZE[b][0]) / HAZE[b][2]; bx[b * w + x] = Math.exp(-q * q) } }
+    for (let y = 0; y < h; y++) { const n = ((y + .5) / S - T) / k; for (let b = 0; b < HAZE.length; b++) { const q = (n - HAZE[b][1]) / HAZE[b][3]; by[b * h + y] = Math.exp(-q * q) } }
+    let maxV = 0;
+    const cx = armR - r, inner = Math.max(3, 2 / (S * k)), aTurn = warp(cx, armR, 317);
+    // the corner: turn the film's cross-section into the spill's, one angle at a time, so the two always meet
+    const lut = this.lut = new Uint32Array(Tables.lut.length + NC * NP), CR = 2 * NZ + NS; lut.set(Tables.lut);
+    const spillRow = 2 * NZ + Math.round(spillNode(r * dFit) / (SD.length - 1) * (NS - 1));
+    const filmAt = e => {
+      const h2 = Math.max(e, 1.6), hi = Math.min(h2 * 4 | 0, 2919), p = Math.max((Math.log(aTurn) - TR.W[hi]) / TR.D[hi], -2) + BEND(aTurn, h2);
+      return lut[(NZ + Math.round(node[hi] / (HR.length - 1) * (NZ - 1))) * NP + clamp(Math.round((p - P0) / PSTEP), 0, NP - 1)];
+    }, spillAt = e => lut[spillRow * NP + clamp(Math.round(Math.log(1 + e / 3) / eMax * 255), 0, NP - 1)];
+    const edge = f => { let e = 1; while (e < 90 && (f(e) & 255) > 215) e += .25; return e }, eF = edge(filmAt), eS = edge(spillAt);
+    for (let z = 0; z < NC; z++) {
+      const q = smooth(0, 1, z / (NC - 1)), E = Math.exp(lerp(Math.log(eF), Math.log(eS), q));
+      for (let j = 0; j < NP; j++) {
+        const e = Tables.eOf(j), A = filmAt(e * eF / E), B = spillAt(e * eS / E); let v = 0;
+        for (let n = 24; n >= 0; n -= 8) v = v << 8 | Math.round(lerp(A >>> n & 255, B >>> n & 255, q));
+        lut[(CR + z) * NP + j] = v >>> 0;
+      }
+    }
+    // Setting up is split into small passes over one row at a time. As one big loop the browser boxes
+    // every number it computes (250 MB of garbage) and keeps the memory it needed for that.
+    const flX = Float32Array.from({ length: w }, (_, x) => { const nx = ((x + .5) / S - X) / k; return smooth(580, 330, nx) * smooth(-900, -560, nx) }), grain = new Float32Array(w), sum = new Float32Array(w * 3);
+    const haze = y => {
+      const ny = ((y + .5) / S - T) / k, flY = ny > 0 ? smooth(530, 330, ny * dFit) : 1; sum.fill(0);
+      for (let b = 0; b < HAZE.length; b++) { const v = by[b * h + y], B = HAZE[b], r = B[4], g = B[5], u = B[6], o = b * w; if (v < .002) continue; for (let x = 0; x < w; x++) { const q = bx[o + x] * v; if (q > .002) { sum[x * 3] += r * q; sum[x * 3 + 1] += g * q; sum[x * 3 + 2] += u * q } } }
+      for (let x = 0, i = y * w; x < w; x++, i++) {
+        if (on[i] === 2) { bg[i] = PANEL; continue }
+        const dz = grain[x], fl = flY * flX[x], cr = 9 + (Math.max(8 + sum[x * 3], 6) - 9) * fl, cg = 10 + (Math.max(10 + sum[x * 3 + 1], 7) - 10) * fl, cb = 12 + (Math.max(12 + sum[x * 3 + 2], 10) - 12) * fl;   // haze ends in flat page colour, never in dark patches
+        bg[i] = (255 << 24 | Math.max(0, Math.min(255, cb + dz * 1.6)) << 16 | Math.max(0, Math.min(255, cg + dz)) << 8 | Math.max(0, Math.min(255, cr + dz))) >>> 0;
+      }
+    };
+    const smokeMask = y => {
+      const ny = ((y + .5) / S - T) / k; if (ny >= 0) return;
+      const hs = -ny / top * 727, my = .6 * smooth(230, 420, hs) * smooth(760, 640, hs), ly = smooth(727, 655, hs), vy = ((hs - 350) / 235) ** 2, q1 = ((hs - 560) / 95) ** 2, q2 = ((hs - 610) / 70) ** 2;
+      if (my > 0) for (let x = 0, i = y * w; x < w; x++, i++) {
+        const u = ((x + .5) / S - X) / k, a = u < 0 ? -u : u; if (a >= 560) continue;
+        let c = (1.06 - Math.sqrt(((u + 250) / 235) ** 2 + vy)) / .24, d = a <= 260 ? 1 : (560 - a) / 300, e = (-420 - u) / 300; c = c < 0 ? 0 : c > 1 ? 1 : c; e = e < 0 ? 0 : e > 1 ? 1 : e;
+        smk[i] = Math.min(255, my * d * d * (3 - 2 * d) * (1 - .92 * c * c * (3 - 2 * c)) * (1 - .55 * e * e * (3 - 2 * e)) * 255);
+      }
+      if (ly > 0) for (let x = 0, i = y * w; x < w; x++, i++) { const u = ((x + .5) / S - X) / k; if (u > -400 && u < 560) lit[i] = Math.min(255, 255 * (Math.exp(-(((u - 95) / 150) ** 2 + q1) * 1.5) + .35 * Math.exp(-(((u + 60) / 90) ** 2) - q2)) * ly) }
+    };
+    const light = y => {
+      const ny = ((y + .5) / S - T) / k; let open = -1; first[y] = spans.length; if (n + w > room) fit(Math.max(room * 1.5 | 0, n + w));
+      for (let x = 0, i = y * w; x < w; x++, i++) {
+        const nx = ((x + .5) / S - X) / k, right = nx > 0, ax = right ? nx : -nx;
+        // --- where is this pixel relative to the target box?
+        let kind = 0, hh = -ny, a = ax, d = 0, e = 0, th = 0, hidden = false;
+        if (nx > cx && ny < r) {                                       // turning the corner
+          const qx = nx - cx, qy = r - ny, dist = Math.hypot(qx, qy) - r;
+          kind = 1; th = Math.atan2(qx, qy); e = Math.max(dist, 0); hidden = dist < -inner;
+        } else if (ny >= r && nx > armR - inner) { kind = 2; e = Math.max(nx - armR, 0); d = ny }
+        else hidden = ny > inner && nx < armR && nx > -armL + (ny < r ? r - Math.sqrt(r * r - (r - ny) ** 2) : 0);
+        if (hidden) { on[i] = 2; if (open >= 0) { spans.push(open, i, n - (i - open)); open = -1 } continue }
+        grain[x] = rnd() - .5;
+        // --- light
+        let p, z, live = false;
+        if (!kind && !right) a += 900 * smooth(armL * .94, armL * 1.06, ax);
+        if (!kind) {
+          const S2 = right ? TR : TL, h2 = Math.max(hh > 300 ? 300 + (hh - 300) * hFit : hh, 1.6), hi = Math.min(h2 * 4 | 0, 2919);
+          a = right ? warp(a, armR, 317) : warp(a, armL, 705);
+          const D = S2.D[hi]; p = Math.max((Math.log(Math.max(a, .05)) - S2.W[hi]) / D, -2);
+          if (p < 3) {
+            live = true; z = node[hi] / (HR.length - 1) * (NZ - 1) + (rnd() - .5) * .9;
+            row[n] = (right ? NZ : 0) + clamp(Math.round(z), 0, NZ - 1);
+            if (right) p += BEND(a, h2); else p += .6 * smooth(400, 640, a) * smooth(9, 22, h2);
+            const amp = SWAY(S2, hi, p) / Math.max(D, .3) / PSTEP;
+            const calm = right ? smooth(aTurn, aTurn - 70, a) : 1 - .9 * smooth(170, 380, a) * smooth(60, 30, h2);
+            gw[n] = clamp(amp * 4 * calm, 0, 255);
+            const ph = lerp(S2.ph1[hi], S2.ph2[hi], clamp(p, 0, 1.2));
+            wi[n] = ((ph / 360 * 1024 | 0) % 1024 + 1024) % 1024;
+            gn[n] = clamp((74 * smooth(.08, .45, p) * smooth(1.7, .8, p) * smooth(260, 110, h2) + 34 * smooth(.2, .9, p)) * smooth(2, 26, h2) * calm, 0, 255);
+            const path = (top - h2) + a * .9;
+            ni[n] = ((p * 78 + (right ? 40 : 0) + rnd() & 127) << 9) | (path * .55 & 511);
+            vi[n] = clamp(top - Math.max(hh, 0) * smooth(70, 14, a) + a * .85, 0, 65535); if (vi[n] > maxV) maxV = vi[n];
+          }
+        } else if (kind === 1) {
+          p = Math.log(1 + e / 3) / eMax * 255;
+          if (p < 255) {
+            live = true; row[n] = CR + clamp(Math.round(th / (Math.PI / 2) * (NC - 1) + (rnd() - .5) * .9), 0, NC - 1);
+            vi[n] = clamp(top + aTurn * .85 + r * 1.8 * th / 1.571, 0, 65535); if (vi[n] > maxV) maxV = vi[n];
+          }
+        } else {
+          p = Math.log(1 + e / 3) / eMax * 255;
+          if (p < 255) {
+            live = true; const dd = d * dFit; z = spillNode(dd) / (SD.length - 1) * (NS - 1) + (rnd() - .5) * .9;
+            row[n] = 2 * NZ + clamp(Math.round(z), 0, NS - 1);
+            gw[n] = clamp(4 * (2 + 7 * smooth(40, 330, dd)) * smooth(90, 175, p), 0, 255); wi[n] = (1024 * 40 - dd * 2.1 - p) & 1023;
+            gn[n] = clamp(46 * smooth(40, 200, dd) * smooth(20, 90, p) * smooth(235, 170, p), 0, 255);
+            const spread = 7 + dd * .3; ni[n] = ((e / spread * 34 + rnd() & 127) << 9) | (dd * .5 & 511);
+            vi[n] = clamp(top + aTurn * .85 + r * .8 + d, 0, 65535); if (vi[n] > maxV) maxV = vi[n];
+          }
+        }
+        const off = Math.hypot(nx - armR, ny) - 8;
+        free[i] = 255 * smooth(4, 95, off) * (kind === 2 ? smooth(105, 185, live ? p : 255) * smooth(0, 70, d) : kind === 1 ? 1 : smooth(3, 44, ny > 0 ? -armL - nx : -ny)) * (live && !kind ? smooth(.35, 1.7, p) : 1);
+        if (live) { on[i] = 1; pi[n++] = kind ? (p + rnd() - .5) * 16 : ((p - P0) / PSTEP + rnd() - .5) * 16; if (open < 0) open = i }
+        else if (open >= 0) { spans.push(open, i, n - (i - open)); open = -1 }
+      }
+      if (open >= 0) spans.push(open, (y + 1) * w, n - ((y + 1) * w - open));
+    };
+    for (let y = 0; y < h; y++) { light(y); haze(y); if (y < smokeRows) smokeMask(y) }
+    first[h] = spans.length; fit(n); Object.assign(this, { row, pi, wi, ni, gw, gn, vi });
+    this.spans = Int32Array.from(spans); this.maxV = maxV;
+    this.back.set(bg); this.out.set(bg);
+  }
+
+  /* once the beam has landed, drop what only the opening needed */
+  settle() { if (this.vi) { this.vi = null; this.bg = this.bg.slice(0, this.w * this.smokeRows) } }
+
+  /* drifting smoke; the patch next to the beam catches its light */
+  smoke(t) {
+    const { w, bg, back, out, smk, lit } = this, { cloudA, cloudB } = Tables, s = 1 / (this.g.S * this.g.k), sx = 256 * s * .8, sy = 256 * s * .82;
+    const a1 = t * 21, a2 = t * 9, b1 = t * 52, b2 = t * 17;
+    for (let y = 0, i = 0; y < this.smokeRows; y++) {
+      const yy = y * sy >> 8, rA = (yy & 255) << 9, rB = (yy * 3 + 90 >> 2 & 255) << 9, rC = (yy + 77 & 255) << 9;
+      for (let x = 0; x < w; x++, i++) {
+        const m = smk[i], l = lit[i]; if (!(m | l)) continue;
+        const xx = x * sx >> 8; let c = bg[i];
+        if (m) {
+          const v = cloudA[rA | (xx + a1 & 511)] * cloudB[rB | (xx * 3 >> 2) + a2 & 511] >> 8;      // 0..255
+          const q = v > 40 ? (v - 40) * m >> 8 : 0; c += Math.imul(q * 9 >> 5, 0x010101) + ((q * 6 >> 5) << 16);
+        }
+        if (l) {
+          const v = cloudA[rC | (xx + b1 & 511)] + cloudB[rA | (xx + b2 & 511)];                    // 0..510
+          let q = v > 232 ? (v - 232) * 5 >> 1 : 0; if (q > 255) q = 255; q = q * l >> 8;
+          const k = 256 - q; c = ((Math.imul(c & 0xff00ff, k) >>> 8 & 0xff00ff) + (Math.imul(c >>> 8 & 255, k) & 0xff00) + ((q * 246 >> 8) << 16 | (q * 76 >> 8) << 8 | q * 62 >> 8) | 0xff000000) >>> 0;
+        }
+        back[i] = c; out[i] = c;
+      }
+    }
+  }
+
+  /* before the beam lands the room is dark: q 0..1 */
+  shade(q) {
+    const { back, out, N } = this, k = q * 256 | 0;
+    for (let i = 0; i < N; i++) { const b = back[i]; out[i] = back[i] = (Math.imul(b & 0xff00ff, k) >>> 8 & 0xff00ff) + (Math.imul(b >>> 8 & 255, k) & 0xff00) + (Math.imul(PANEL & 0xff00ff, 256 - k) >>> 8 & 0xff00ff) + (Math.imul(PANEL >>> 8 & 255, 256 - k) & 0xff00) | 0xff000000 }
+  }
+
+  /* st: {t seconds, amp wave strength, boost brightness kick, fall 0..1 intro} */
+  draw(st, stir) {
+    const { spans, row, pi, wi, ni, gw, gn, vi, back, out, lut } = this, { wave, streak } = Tables;
+    const tw = st.t * 512 & 1023, tn = st.t * 62 | 0, amp = Math.round(st.amp * 64), off = -Math.round(st.boost * 16);
+    if (this.box) { const [x0, x1, y0, y1] = this.box; for (let y = y0; y < y1; y++) out.set(back.subarray(y * this.w + x0, y * this.w + x1), y * this.w + x0); this.box = null }
+    const fall = st.fall < 1, fr = fall ? st.fall * (this.maxV + 420) : 0;
+    for (let s = 0; s < spans.length; s += 3) for (let i = spans[s], e = spans[s + 1], c = spans[s + 2]; i < e; i++, c++) {
+      const n = ni[c];
+      let p = pi[c] + off - (Math.imul(gw[c] * wave[wi[c] + tw & 1023] >> 4, amp) >> 8) - (gn[c] * streak[n & 0xfe00 | n - tn & 511] >> 6);
+      if (fall) { const q = fr - vi[c]; if (q <= 0) { out[i] = back[i]; continue } if (q < 420) { const f = 1 - q / 420; p += f * f * 2600 } }
+      p >>= 4; if (p < 0) p = 0; else if (p > 255) p = 255;
+      const L = lut[row[c] << 8 | p], a = L >>> 24;
+      if (a === 255) { out[i] = L; continue }
+      const b = back[i], k = 256 - a - (a >> 7);
+      out[i] = (L + (Math.imul(b & 0xff00ff, k) >>> 8 & 0xff00ff) + (Math.imul(b >>> 8 & 255, k) & 0xff00)) | 0xff000000;
+    }
+    if (stir && stir.box) this.bend(st, tw, tn, amp, off, stir);
+  }
+
+  /* how bright the scene is at a css position, 0..1 */
+  light(x, y) {
+    const { w, h, g } = this, i = clamp(Math.round(y * g.S), 0, h - 1) * w + clamp(Math.round(x * g.S), 0, w - 1); if (this.on[i] === 2) return 0;
+    let c = -1; if (this.on[i]) { let s = this.first[i / w | 0]; while (i >= this.spans[s + 1]) s += 3; c = this.spans[s + 2] + i - this.spans[s] }
+    const top = c => Math.max(c & 255, c >>> 8 & 255, c >>> 16 & 255);
+    return smooth(34, 125, top(this.back[i]) + (c >= 0 ? top(this.lut[this.row[c] << 8 | clamp(this.pi[c] >> 4, 0, 255)]) : 0));
+  }
+
+  /* bend whatever is already lit by the fluid. Nothing is added to dark areas. */
+  bend(st, tw, tn, amp, off, stir) {
+    const { w, h, g, on, free, row, pi, wi, ni, gw, gn, back, out, lut, spans, first } = this, { wave, streak } = Tables, { nx, c, dx, dy, e } = stir, S = g.S, B = stir.box;
+    const x0 = Math.max(1, B[0] * S | 0), x1 = Math.min(w - 2, B[2] * S | 0), y0 = Math.max(1, B[1] * S | 0), y1 = Math.min(h - 2, B[3] * S | 0), sc = 1 / (S * c), tp = g.T * S - 3, lf = Math.max(0, g.L * S - 3), rt = g.R * S + 2;
+    if (x1 <= x0 || y1 <= y0) return; this.box = [x0, x1, y0, y1];
+    const X = this.rx || (this.rx = new Float32Array(400)), Y = this.ry || (this.ry = new Float32Array(400)), E = this.re || (this.re = new Float32Array(400));
+    const c0 = Math.max(0, (x0 + .5) * sc + .5 | 0), c1 = Math.min(nx - 1, ((x1 + .5) * sc + .5 | 0) + 1);
+    const { X: BX, T: BT, R: BR, k: K } = g, u0 = 1 / (S * K), { L: TL, R: TR, eMax } = Tables, SQ = 16 / PSTEP;
+    for (let y = y0; y < y1; y++) {
+      const v = clamp((y + .5) * sc + .5, 0, stir.ny - 1.01), b = v | 0, f = v - b, m = b * nx; let any = 0; const act = this.act || (this.act = new Uint8Array(400));
+      for (let q = c0; q <= c1; q++) { X[q] = lerp(dx[m + q], dx[m + nx + q], f); Y[q] = lerp(dy[m + q], dy[m + nx + q], f); E[q] = lerp(e[m + q], e[m + nx + q], f); act[q] = Math.abs(X[q]) + Math.abs(Y[q]) > .5 || E[q] > .025 ? 1 : 0; any |= act[q] }
+      if (!any) continue;
+      const hh = (BT - (y + .5) / S) / K, hi = clamp((hh > 300 ? 300 + (hh - 300) * this.hFit : hh) * 4 | 0, 7, 2919), DL = SQ / K / TL.D[hi], DR = SQ / K / TR.D[hi], ih = 1 / (Math.max(hh, 0) + 26);
+      let run = first[y];
+      for (let x = x0, i = y * w + x0; x < x1; x++, i++) {
+        const u = (x + .5) * sc + .5, a = u | 0; if (!(act[a] | act[a + 1])) { const skip = Math.max(0, Math.ceil((a + .5) / sc - .5) - x - 1); x += skip; i += skip; continue }
+        const fr = free[i]; if (!fr) continue;
+        const t = u - a, k = fr / 255, en = lerp(E[a], E[a + 1], t) * k, ox = lerp(X[a], X[a + 1], t) * k, oy = lerp(Y[a], Y[a + 1], t) * k;
+        if (en < .02 && ox * ox + oy * oy < .3) continue;
+        let sx = clamp(x - ox * S, 0, w - 2), sy = clamp(y - oy * S, 0, h - 2);
+        if (y < tp) { if (sy > tp && sx > lf && sx < rt) sy = tp } else if (x > rt) { if (sx < rt) sx = rt } else if (sx > lf) sx = lf;    // never reach into the panel
+        let j = (sy + .5 | 0) * w + (sx + .5 | 0); if (on[j] === 2) j = i;
+        // stirring makes existing light denser, in proportion to how much is there
+        const bk = back[j], r = bk & 255, gr = bk >>> 8 & 255, bl = bk >>> 16 & 255, q = en * .0049;
+        let R = r + r * (255 - r) * q | 0, G = gr + gr * (255 - gr) * q | 0, B = bl + bl * (255 - bl) * q | 0; if (R > 255) R = 255; if (G > 255) G = 255; if (B > 255) B = 255;
+        if (on[i] !== 1) { out[i] = (255 << 24 | B << 16 | G << 8 | R) >>> 0; continue }
+        // the glow is elastic: a push outwards stretches it, a push inwards squeezes it, the core holds
+        while (i >= spans[run + 1]) run += 3; const at = spans[run + 2] + i - spans[run];
+        const n = ni[at], P = pi[at]; let p = P + off - (Math.imul(gw[at] * wave[wi[at] + tw & 1023] >> 4, amp) >> 8) - (gn[at] * streak[n & 0xfe00 | n - tn & 511] >> 6), z;
+        if (y < tp) { const d = ((x + .5) * u0 - BX / K); z = d < 0 ? (-ox / (26 - d) - oy * ih) * DL : (ox / (26 + d) - oy * ih) * DR } else z = ox / ((x + .5) * u0 - BR / K + 20) / K * 4080 / eMax;
+        z = z / (1 + Math.abs(z) * .0011) + en * 300; p -= z * (P > 2900 ? (4080 - P) / 1180 : 1);
+        p >>= 4; if (p < 0) p = 0; else if (p > 255) p = 255;
+        const L = lut[row[at] << 8 | p], al = L >>> 24, c1 = 256 - al - (al >> 7);
+        out[i] = ((L & 255) + (R * c1 >> 8) | (L >>> 8 & 255) + (G * c1 >> 8) << 8 | (L >>> 16 & 255) + (B * c1 >> 8) << 16 | 0xff000000) >>> 0;
+      }
+    }
+  }
+
+  /* css position of a point on streamline p at height h (both in model units) */
+  point(p, h, right, t, amp) {
+    const S2 = right ? Tables.R : Tables.L, hi = Math.min(Math.max(h > 300 ? 300 + (h - 300) * this.hFit : h, 1.6) * 4 | 0, 2919), D = S2.D[hi];
+    const w = Tables.wave[(((lerp(S2.ph1[hi], S2.ph2[hi], clamp(p, 0, 1.2)) / 360 + t / 2) * 1024 | 0) % 1024 + 1024) % 1024] / 256 * SWAY(S2, hi, p) * amp * .75 * smooth(12, 100, h);
+    const a = Math.exp(S2.W[hi] + D * p + w), { X, T, k } = this.g;
+    const o = LightField.at; o[0] = X + (right ? a : -a) * k; o[1] = T - h * k; return o;
+  }
+}
+LightField.at = [0, 0];
+// wave strength at streamline p: strongest at the glow's edge, calm in the far haze
+function SWAY(S, i, p) { return lerp(S.a1[i], S.a2[i], clamp(p, 0, 1.15)) * (1 - .82 * smooth(1.05, 2, p)) }
+// the glow thins slightly on its way to the corner
+function BEND(a, h) { return .22 * smooth(262, 318, a) * smooth(10, 26, h) }
+
+
+/* Stir: a coarse fluid laid over the stage (about 80 x 60 cells). The cursor pushes it,
+   the push swirls and settles, and everything lit is bent by it. It carries no light of
+   its own: each cell knows how bright the background is there, and dark cells don't move. */
+class Stir {
+  constructor(W, H, g) {
+    const c = this.c = 18, nx = this.nx = Math.ceil(W / c) + 2, ny = this.ny = Math.ceil(H / c) + 2, n = nx * ny;
+    for (const k of ['vx', 'vy', 'dx', 'dy', 'e', 'a', 'b', 'd', 'p', 'q']) this[k] = new Float32Array(n);
+    this.lit = new Float32Array(n); this.solid = new Uint8Array(n); this.g = g; this.heat = 0; this.box = null;
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const px = (x - .5) * c, py = (y - .5) * c; this.solid[y * nx + x] = px > g.L && px < g.R && py > g.T ? 1 : 0 }
+  }
+  /* push the fluid: position, velocity (css px and px/s), radius, brightness */
+  push(x, y, fx, fy, r, glow) {
+    const { nx, ny, c, vx, vy, e, lit } = this, gx = x / c + .5, gy = y / c + .5, R = r / c, k = Math.ceil(R * 2.2);
+    for (let j = Math.max(1, gy - k | 0); j < Math.min(ny - 1, gy + k + 1); j++) for (let i = Math.max(1, gx - k | 0); i < Math.min(nx - 1, gx + k + 1); i++) {
+      const w = Math.exp(-((i - gx) ** 2 + (j - gy) ** 2) / (R * R)) * lit[j * nx + i], m = j * nx + i; if (w < .004) continue;
+      vx[m] += fx * w; vy[m] += fy * w; e[m] = Math.min(1, e[m] + glow * w);
+      if (w * (Math.abs(fx) + Math.abs(fy)) > 3) this.heat = 1;
+    }
+  }
+  carry(out, src, dt, keep) {                                          // move a quantity along with the flow
+    const { nx, ny, c, vx, vy, solid } = this, s = dt / c;
+    for (let y = 1; y < ny - 1; y++) for (let x = 1, i = y * nx + 1; x < nx - 1; x++, i++) {
+      if (solid[i]) { out[i] = 0; continue }
+      const u = clamp(x - vx[i] * s, .5, nx - 1.5), v = clamp(y - vy[i] * s, .5, ny - 1.5), a = u | 0, b = v | 0, f = u - a, h = v - b, m = b * nx + a;
+      out[i] = (lerp(lerp(src[m], src[m + 1], f), lerp(src[m + nx], src[m + nx + 1], f), h)) * keep;
+    }
+  }
+  step(dt) {
+    if (!this.heat) { this.box = null; return }
+    const { nx, ny, c, solid, lit } = this, slow = Math.exp(-dt * 1.7);
+    this.carry(this.a, this.vx, dt, slow); this.carry(this.b, this.vy, dt, slow); [this.vx, this.a] = [this.a, this.vx]; [this.vy, this.b] = [this.b, this.vy];
+    // keep it incompressible: this is what turns a push into curls
+    const { vx, vy, d, p } = this; p.fill(0);
+    for (let y = 1; y < ny - 1; y++) for (let i = y * nx + 1, z = i + nx - 2; i < z; i++) d[i] = solid[i] ? 0 : (vx[i + 1] - vx[i - 1] + vy[i + nx] - vy[i - nx]) * .5;
+    for (let n = 0; n < 9; n++) for (let y = 1; y < ny - 1; y++) for (let i = y * nx + 1, z = i + nx - 2; i < z; i++) {
+      if (solid[i]) continue; const o = p[i];
+      p[i] = ((solid[i - 1] ? o : p[i - 1]) + (solid[i + 1] ? o : p[i + 1]) + (solid[i - nx] ? o : p[i - nx]) + (solid[i + nx] ? o : p[i + nx]) - d[i]) * .25;
+    }
+    for (let y = 1; y < ny - 1; y++) for (let i = y * nx + 1, z = i + nx - 2; i < z; i++) {
+      if (solid[i]) { vx[i] = vy[i] = 0; continue } const o = p[i];
+      vx[i] -= ((solid[i + 1] ? o : p[i + 1]) - (solid[i - 1] ? o : p[i - 1])) * .5; vy[i] -= ((solid[i + nx] ? o : p[i + nx]) - (solid[i - nx] ? o : p[i - nx])) * .5;
+    }
+    // displacement: follows the flow, then eases home
+    const back = Math.exp(-dt * 1.5), MAX = 52;
+    this.carry(this.a, this.dx, dt, back); this.carry(this.b, this.dy, dt, back); this.carry(this.q, this.e, dt, Math.exp(-dt * 1.35));
+    [this.dx, this.a] = [this.a, this.dx]; [this.dy, this.b] = [this.b, this.dy]; [this.e, this.q] = [this.q, this.e];
+    let x0 = nx, x1 = 0, y0 = ny, y1 = 0;
+    for (let y = 1; y < ny - 1; y++) for (let x = 1, i = y * nx + 1; x < nx - 1; x++, i++) {
+      if (solid[i]) continue; const l = lit[i]; let X = this.dx[i] + vx[i] * dt * l, Y = this.dy[i] + vy[i] * dt * l; const m = Math.hypot(X, Y);
+      if (m > MAX * .6) { const k = MAX * (1 - .4 * Math.exp(1 - m / (MAX * .6))) / m; if (k < 1) { X *= k; Y *= k } }
+      const shed = m > .01 ? Math.max(0, 1 - 7 * dt / m) : 0; X *= shed; Y *= shed;           // small leftovers settle quickly, so the active patch stays small
+      this.dx[i] = X; this.dy[i] = Y;
+      if (m > .9 || this.e[i] > .035) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+    }
+    if (x1 < x0) { this.heat = 0; this.box = null; for (const k of ['vx', 'vy', 'dx', 'dy', 'e']) this[k].fill(0); return }
+    this.box = [(x0 - 1.5) * c, (y0 - 1.5) * c, (x1 + .5) * c, (y1 + .5) * c];
+  }
+  /* displacement and brightness at a css position */
+  at(x, y) {
+    const B = this.box; if (!B || x < B[0] || x > B[2] || y < B[1] || y > B[3]) return Stir.still;   // outside the active patch everything is exactly at rest
+    const { nx, ny, c, dx, dy, e } = this, u = clamp(x / c + .5, 0, nx - 1.01), v = clamp(y / c + .5, 0, ny - 1.01), a = u | 0, b = v | 0, f = u - a, h = v - b, m = b * nx + a, n = m + nx, o = Stir.out;
+    o[0] = lerp(lerp(dx[m], dx[m + 1], f), lerp(dx[n], dx[n + 1], f), h); o[1] = lerp(lerp(dy[m], dy[m + 1], f), lerp(dy[n], dy[n + 1], f), h); o[2] = lerp(lerp(e[m], e[m + 1], f), lerp(e[n], e[n + 1], f), h); return o;
+  }
+}
+Stir.still = [0, 0, 0]; Stir.out = [0, 0, 0];
+
+class LightFall {
+  constructor(stage, target, options = {}) {
+    Object.assign(this, { stage, target, at: .69, minScale: .5, maxScale: 1.25, fps: 30, onLayout: null, onLand: null, onFrame: null }, options);
+    const add = z => { const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = `position:absolute;pointer-events:none;z-index:${z}`; stage.append(c); return c };
+    this.view = add(0); this.spark = add(2);
+    this.view.style.cssText += ';left:0;top:0;width:100%';
+    this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cores = navigator.hardwareConcurrency || 4; this.quality = cores >= 8 ? .75 : cores >= 4 ? .66 : .56;   // render scale
+    this.st = { t: 0, amp: 1, boost: 0, fall: this.still ? 1 : 0 };
+    this.mouse = { x: 0, y: 0, px: 0, py: 0, on: 0, v: 0 };
+    this.cost = []; this.visible = true; this.n = 0;
+    const rnd = mulberry(11), g = () => (rnd() + rnd() + rnd()) / 1.5 - 1;
+    this.dust = Array.from({ length: 300 }, (_, i) => ({ h: 20 + rnd() * 620, p: clamp(.75 + g() * .95, .05, 2.6), right: i & 1, v: 16 + rnd() * 34, a: .25 + rnd() * .75, s: rnd() < .12 ? 1.6 : 1, f: rnd() * 6.3 }));
+    this.lines = [[0, .36, .85], [0, .66, .55], [0, 1.08, .34], [1, .4, .8], [1, .68, .5], [1, 1.2, .3]].map(([right, p, a], i) => ({ right, p, a, f: i * 1.7, end: p < .5 ? 12 : p < 1 ? 17 : 27 }));
+    this.layout();
+    let wait; const later = () => { clearTimeout(wait); wait = setTimeout(() => this.layout(), 140) };
+    this.ro = new ResizeObserver(later); this.ro.observe(stage); this.ro.observe(target);
+    this.io = new IntersectionObserver(e => { this.visible = e[0].isIntersecting; this.wake() }); this.io.observe(stage);
+    stage.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const b = stage.getBoundingClientRect(), m = this.mouse; m.x = e.clientX - b.left; m.y = e.clientY - b.top;
+      if (!m.on) { m.on = 1; m.px = m.x; m.py = m.y }
+    }, { passive: true });
+    stage.addEventListener('pointerleave', () => this.mouse.on = 0);
+    document.addEventListener('visibilitychange', () => this.wake());
+    if (this.still && this.onLand) this.onLand();
+    this.tick = this.tick.bind(this); this.wake();
+  }
+
+  /* point the beam at another element */
+  land(target) { this.ro.unobserve(this.target); this.target = target; this.ro.observe(target); this.layout(); this.pulse() }
+  /* send one bright surge down the beam */
+  pulse(power = 1) { if (this.still) return; this.kick = Math.max(this.kick || 0, 44 * power); this.splash(power) }
+  /* the landing pushes the air outwards along the target's edge */
+  splash(power) {
+    const { X, T, k } = this.g; for (const s of [-1, 1]) for (const [d, h, v] of [[60, 34, 1], [130, 30, .8], [40, 110, .55]]) this.stir.push(X + s * d * k, T - h * k, s * 460 * v * power, -120 * v * power, 46 * k, .3 * power);
+  }
+
+  layout() {
+    const s = this.stage.getBoundingClientRect(), b = this.target.getBoundingClientRect(); if (!s.width || !b.width) return;
+    const L = b.left - s.left, T = b.top - s.top, R = L + b.width, at = typeof this.at === 'function' ? this.at(s.width) : this.at;
+    const key = [s.width, s.height, L, T, R, b.height, at, this.quality].map(Math.round).join() + this.quality; if (key === this.key) return; this.key = key;
+    const k0 = clamp(b.width / 1022, this.minScale, this.maxScale), S = Math.min(this.quality * clamp(.85 / k0, 1, 2.3), 1200 / s.width), k = k0;   // small beams get finer pixels
+    const g = { S, L, T, R, H: b.height, rad: parseFloat(getComputedStyle(this.target).borderTopRightRadius) * b.width / this.target.offsetWidth || 0, X: L + b.width * at, k };
+    const w = Math.round(s.width * S), h = Math.ceil(Math.min(s.height, T + b.height * 1.09) * S);     // all light ends just below the target, so the canvas does too
+    this.f = this.img = this.stir = null; this.view.style.height = h / S + 'px';
+    this.view.width = w; this.view.height = h; this.cv = this.view.getContext('2d', { alpha: false });
+    this.f = new LightField(w, h, g); this.img = new ImageData(new Uint8ClampedArray(this.f.out.buffer), w, h);
+    this.stir = new Stir(s.width, s.height, g); { const { stir: q, f } = this; for (let y = 0, i = 0; y < q.ny; y++) for (let x = 0; x < q.nx; x++, i++) q.lit[i] = f.light((x - .5) * q.c, (y - .5) * q.c) }
+    const dpr = Math.min(devicePixelRatio || 1, 2), half = 330 * k, sx = g.X - half, sh = Math.min(T, 680 * k); this.box = { x: sx, y: T - sh, w: half * 2, h: sh };
+    Object.assign(this.spark.style, { left: sx + 'px', top: T - sh + 'px', width: half * 2 + 'px', height: sh + 'px' });
+    this.spark.width = half * 2 * dpr; this.spark.height = sh * dpr; this.cs = this.spark.getContext('2d'); this.cs.setTransform(dpr / 64, 0, 0, dpr / 64, -sx * dpr, -(T - sh) * dpr);   // drawn in whole 1/64 px steps: fractions would leave an object behind for every number
+    this.g = g; this.fades = {}; this.onLayout && this.onLayout(g, s);
+    this.paint(0);
+  }
+
+  wake() { const go = this.visible && !document.hidden && !this.paused; if (go && !this.raf && !this.still) { this.last = this.prev = performance.now(); this.raf = requestAnimationFrame(this.tick) } }
+
+  tick(now) {
+    if (!this.visible || document.hidden || this.paused) { this.raf = 0; return }
+    this.raf = requestAnimationFrame(this.tick);
+    const gap = now - this.last; if (gap < 1000 / this.fps - 4) return;
+    this.last = now; this.paint(Math.min(gap, 100) / 1000);
+    // slow machine: drop resolution once or twice instead of dropping frames
+    if (this.st.fall >= 1 && this.cost.push(gap) === 50) { const avg = this.cost.reduce((a, b) => a + b) / 50; this.cost = []; if (avg > 52 && this.quality > .34) { this.quality = Math.max(.34, this.quality - .13); this.layout() } }
+  }
+
+  paint(dt) {
+    const { st, mouse: m, f, stir } = this, e = 1 - Math.exp(-dt * 7);
+    st.t = (st.t + dt) % 7200; m.v *= Math.exp(-dt * 2.4);
+    if (m.on && dt) {                                                   // the cursor drags the air it passes through
+      const mx = m.x - m.px, my = m.y - m.py, far = Math.hypot(mx, my);
+      if (far > .5) {
+        const n = Math.min(14, Math.ceil(far / 22)), speed = far / dt, cap = Math.min(1, 1500 / speed) / dt * .3;
+        for (let i = 1; i <= n; i++) stir.push(m.px + mx * i / n, m.py + my * i / n, mx * cap, my * cap, 34, .05 + .16 * Math.min(1, speed / 1500));
+        m.v = Math.min(1, m.v + far / 900 * f.light(m.x, m.y));            // only movement through the light counts
+      }
+      m.px = m.x; m.py = m.y;
+    }
+    st.amp += (1 + m.v * .2 - st.amp) * e; this.kick = (this.kick || 0) * Math.exp(-dt * 2.6); st.boost += (this.kick - st.boost) * (1 - Math.exp(-dt * 6));   // surges swell in, never jump
+    if (st.fall < 1) {                                                  // the opening fall: accelerate, hit, spread
+      this.age = (this.age || 0) + dt; const u = clamp(this.age / 2.1, 0, 1), was = st.fall; st.fall = u < 1 ? .55 * u * u + .45 * u : 1;
+      const hit = f.top / (f.maxV + 420) + .06; if (was < hit && st.fall >= hit) { st.boost = this.kick = 30; this.splash(1); this.onLand && this.onLand() }
+      f.back.set(f.bg); f.smoke(st.t + 40); f.shade(st.fall < 1 ? .1 + .25 * st.fall + .65 * smooth(hit - .02, .97, st.fall) : 1);
+    }
+    else if (this.n++ % 2 === 0 || dt === 0) f.smoke(st.t + 40);
+    if (st.fall >= 1) f.settle();
+    if (dt) stir.step(dt);
+    f.draw(st, st.fall < 1 ? null : stir); this.cv.putImageData(this.img, 0, 0); this.sparks(dt); this.onFrame && this.onFrame(stir);
+  }
+
+  /* hairline strands and dust, drawn sharp on a small canvas of their own */
+  sparks(dt) {
+    const { cs: c, box: b, st, f, g } = this, t = st.t, k = g.k, seen = clamp((st.fall - .55) / .4, 0, 1); c.clearRect(b.x * 64 - 64, b.y * 64 - 64, b.w * 64 + 128, b.h * 64 + 128); if (!seen) return;
+    c.lineCap = 'round'; const thin = clamp(k * 1.15, .5, Math.max(1, k));
+    for (const l of this.lines) {
+      const p = l.p + .05 * Math.sin(t * .7 + l.f); let end = l.end;
+      if (l.right) while (end < 150 && f.point(p, end, 1, t, st.amp)[0] > g.R - 16 * k) end += 3;       // never run past the corner
+      let fade = this.fades[end];                                       // gradients are kept per strand end, not remade every frame
+      if (!fade) { const z = 1 - end / 235; fade = this.fades[end] = c.createLinearGradient(0, (g.T - 235 * k) * 64, 0, g.T * 64); [[0, 0], [.3, .25], [.6, .95], [z - .1, .55], [z, 0]].forEach(([o, a]) => fade.addColorStop(o, `rgba(232,226,255,${a})`)) }
+      c.strokeStyle = fade; c.beginPath();
+      for (let i = 0; i <= 60; i++) { const h = (235 - end) * (1 - i / 60) ** 1.7 + end, q = this.drift(f.point(p, h, l.right, t, st.amp), p, h); const x = Math.round(q[0] * 64), y = Math.round(q[1] * 64); i ? c.lineTo(x, y) : c.moveTo(x, y) }
+      c.globalAlpha = l.a * .62 * seen; c.lineWidth = 57.6 * thin; c.setLineDash([]); c.stroke();
+      c.globalAlpha = Math.min(1, l.a * 1.1) * seen; c.lineWidth = 76.8 * thin; c.setLineDash([2944 * k, 21120 * k]); c.lineDashOffset = -(t * 9600 + l.f * 5760) * k; c.stroke();
+    }
+    c.setLineDash([]); c.fillStyle = '#cfd6ff'; const fine = devicePixelRatio > 1.4 ? .7 : 1;
+    for (let n = Math.round(this.dust.length * Math.min(1, k * 1.1)); n--;) { const d = this.dust[n];
+      d.h -= d.v * dt * (.35 + Math.min(d.h, 300) / 190); if (d.h < 7) d.h = 600 + Math.random() * 45;
+      const q = this.drift(f.point(d.p, d.h, d.right, t, st.amp), d.p + .5, d.h), x = q[0], y = q[1];
+      if (x > g.R - 4) continue;
+      c.globalAlpha = d.a * (.55 + .45 * Math.sin(t * 3 + d.f)) * clamp((650 - d.h) / 90, 0, 1) * clamp((d.h - 7) / 40, 0, 1) * seen; const s = Math.round(d.s * fine * 64 * Math.max(1, k)); c.fillRect(Math.round(x * 64), Math.round(y * 64), s, s);
+    }
+    c.globalAlpha = 1;
+  }
+  /* strands and dust are carried by the same air */
+  drift(q, p, h) { const o = this.stir.at(q[0], q[1]), w = smooth(.35, 1.7, p) * smooth(3, 44, h) * smooth(10, 100, this.g.R - q[0]); q[0] += o[0] * w; q[1] += o[1] * w; return q }
+  destroy() { cancelAnimationFrame(this.raf); this.visible = false; this.ro.disconnect(); this.io.disconnect(); this.view.remove(); this.spark.remove() }
+}
+
+</script>
+<script>
+{
+  const $ = id => document.getElementById(id), hero = $('hero');
+  const who = { Noor: '#9fb4ff', Emil: '#ffb48f', Tara: '#c8b3ff', Joao: '#93e0d0', Wen: '#f2d38a' }, av = n => `<span class="av" style="--c:${who[n]}">${n[0]}</span>`;
+  const tag = { Design: '#c8b3ff', Web: '#9fb4ff', Copy: '#ffb48f', Launch: '#93e0d0', Bug: '#ff9d9d' };
+  $('projects').innerHTML = [['Spring launch', '#ff9a6b', 14, 1], ['Mobile app', '#6f8dff', 9], ['Help centre', '#93e0d0', 5], ['Brand kit', '#c8b3ff', 3], ['Hiring', '#f2d38a', 2]].map(([n, c, k, on]) => `<p class="${on ? 'on' : ''}"><i style="--c:${c}"></i>${n}<b>${k}</b></p>`).join('');
+  $('faces').innerHTML = Object.keys(who).map(av).join('');
+  $('cols').innerHTML = [
+    ['Planned', '#ff9a6b', 6, [['Pick the launch date with sales', ['Launch'], 'Emil', 'Mar 4'], ['Shoot three short demo clips', ['Design'], 'Tara', 'Mar 6'], ['Update pricing table', ['Web'], 'Wen', 'Mar 9']]],
+    ['In progress', '#6f8dff', 3, [['Rebuild the hero section', ['Web', 'Design'], 'Noor', 'Today'], ['Write the announcement post', ['Copy'], 'Joao', 'Mar 2'], ['Fix sign-up on small screens', ['Bug'], 'Wen', 'Mar 3']]],
+    ['Done', '#93e0d0', 5, [['Agree the launch story', ['Copy'], 'Emil', 'Feb 24'], ['Set up the waitlist form', ['Web'], 'Wen', 'Feb 25'], ['New app icons', ['Design'], 'Tara', 'Feb 26']]]
+  ].map(([n, c, k, cards]) => `<section><h3><i style="--c:${c}"></i>${n}<small>${k}</small></h3>${cards.map(([t, g, w, d]) => `<div class="card">${t}<div>${g.map(x => `<span class="tag" style="--c:${tag[x]}">${x}</span>`).join('')}</div><div>${d}${av(w)}</div></div>`).join('')}</section>`).join('');
+  $('feed').innerHTML = [['Noor', 'moved <b>Rebuild the hero section</b> to In progress', '4 min ago'], ['Tara', 'shared two versions of the app icon', '18 min ago'], ['Joao', 'asked for a review on the announcement post', '1 hour ago'], ['Emil', 'joined <b>Spring launch</b>', '2 hours ago']].map(([n, t, d]) => `<article>${av(n)}<p><b>${n}</b> ${t}<small>${d}</small></p></article>`).join('');
+
+  // ---------- dots and lines: one woven layer that bends with the air ----------
+  let PITCH = 5; const INK = 0xffbcae, cv = $('grid'), cx = cv.getContext('2d'), floats = [...document.querySelectorAll('.g')]; let W = null, last = null;
+  function backdrop(g, size) {
+    hero.style.setProperty('--bx', g.X.toFixed(1)); hero.style.setProperty('--ty', g.T.toFixed(1)); hero.style.setProperty('--k', g.k.toFixed(3));
+    const u1 = Math.max(1, parseFloat(hero.style.getPropertyValue('--u')) || 1), dpr = Math.min(devicePixelRatio || 1, 2) / u1, { X, T, L, R, k } = g; PITCH = 5 * u1;
+    const cols = Math.ceil(size.width / PITCH), rows = Math.ceil(size.height / PITCH), dot = new Float32Array(cols * rows), clear = new Float32Array(cols * rows);
+    for (let j = 0, i = 0; j < rows; j++) for (let c = 0; c < cols; c++, i++) {
+      const px = c * PITCH, py = j * PITCH; if (px > L && px < R && py > T) continue;
+      const u = (px - X) / k, h = (T - py) / k;
+      dot[i] = Math.min(.42, h > 0 ? .13 * Math.exp(-((u / 210) ** 2)) + .4 * Math.exp(-(((u + 470) / 190) ** 2) - (h / 90) ** 2) + .1 * Math.exp(-(((u + 250) / 200) ** 2) - (h / 160) ** 2) + .1 * Math.exp(-(((u - 210) / 130) ** 2) - ((h - 90) / 90) ** 2) : px < L ? .2 * Math.exp(-(((L - px) / k / 48) ** 2) - ((h + 190) / 150) ** 2) : 0);
+      clear[i] = Math.min(1, h < 0 ? smooth(2, 30, (L - px) / k) : smooth(1.5, 2.8, Math.abs(u) / (2300 / Math.max(h, 5) + 9)) * smooth(6, 26, h));   // no dots on the beam itself
+    }
+    const lines = [], line = (v, at, a, b, stops) => { const q = v ? cx.createLinearGradient(0, a, 0, b) : cx.createLinearGradient(a, 0, b, 0); stops.forEach(([o, z]) => q.addColorStop(o, `rgba(104,130,255,${z})`)); lines.push({ v, at: Math.round(at) + .5, a, b, q }) };
+    if (size.width > 820) {
+      for (const u of [132, 300, 320, 380]) line(1, X + u * k, T - 530 * k, T - 40 * k, [[0, 0], [.3, .1], [.8, .22], [1, 0]]);
+      for (const h of [375, 354, 230, 120, 100]) { const b = h < 130 ? .28 : .12; line(0, T - h * k, X + 100 * k, X + 430 * k, [[0, 0], [.2, b], [.7, b], [1, 0]]) }
+    }
+    // the canvas covers only the patch that has dots or lines, plus the 54px they can be pushed
+    let a0 = 1e5, b0 = 1e5, a1 = 0, b1 = 0; const grow = (x, y, u, v) => { a0 = Math.min(a0, x); b0 = Math.min(b0, y); a1 = Math.max(a1, u); b1 = Math.max(b1, v) };
+    for (let j = 0, i = 0; j < rows; j++) for (let c = 0; c < cols; c++, i++) if (dot[i] >= .018) grow(c * PITCH, j * PITCH, c * PITCH, j * PITCH);
+    for (const l of lines) l.v ? grow(l.at, l.a, l.at, l.b) : grow(l.a, l.at, l.b, l.at);
+    const ox = Math.max(0, Math.floor(a0 - 54)), oy = Math.max(0, Math.floor(b0 - 54)), w = cv.width = Math.round((Math.min(size.width, Math.ceil(a1 + 56)) - ox) * dpr), h = cv.height = Math.round((Math.min(size.height, Math.ceil(b1 + 56)) - oy) * dpr);
+    Object.assign(cv.style, { left: ox + 'px', top: oy + 'px', width: w / dpr + 'px', height: h / dpr + 'px' });
+    const img = cx.createImageData(w, 32); W = { dpr, size: dpr * u1, u1, w, h, ox, oy, cols, rows, dot, clear, lines, img, ink: new Uint8Array(w * h), px: new Uint32Array(img.data.buffer) }; last = null; weave([0, 0, size.width, size.height], null);
+  }
+  function weave(box, air) {
+    const { dpr, size, u1, w, h, ox, oy, cols, rows, dot, clear, lines, img, ink, px } = W, x0 = clamp(Math.floor((box[0] - ox) * dpr), 0, w), y0 = clamp(Math.floor((box[1] - oy) * dpr), 0, h), x1 = clamp(Math.ceil((box[2] - ox) * dpr), 0, w), y1 = clamp(Math.ceil((box[3] - oy) * dpr), 0, h);
+    if (x1 <= x0 || y1 <= y0) return; for (let y = y0; y < y1; y++) ink.fill(0, y * w + x0, y * w + x1);
+    const c0 = clamp(Math.floor(box[0] / PITCH), 0, cols), c1 = clamp(Math.ceil(box[2] / PITCH), 0, cols), r0 = clamp(Math.floor(box[1] / PITCH), 0, rows), r1 = clamp(Math.ceil(box[3] / PITCH), 0, rows);
+    for (let j = r0; j < r1; j++) for (let c = c0, i = j * cols + c0; c < c1; c++, i++) {
+      if (dot[i] < .018) continue; let x = c * PITCH, y = j * PITCH, a = dot[i];
+      if (air) { const o = air.at(x, y); x += o[0]; y += o[1]; a = Math.min(.8, a * (1 + 3 * o[2])) }
+      const q = Math.round(y / PITCH) * cols + Math.round(x / PITCH); a *= clear[q] || 0; if (a < .012) continue;
+      x = (x - ox) * dpr; y = (y - oy) * dpr; const ix = Math.floor(x), iy = Math.floor(y);
+      for (let v = iy; v < y + size; v++) for (let u = ix; u < x + size; u++) {
+        if (u < x0 || u >= x1 || v < y0 || v >= y1) continue;
+        const z = (Math.min(u + 1, x + size) - Math.max(u, x)) * (Math.min(v + 1, y + size) - Math.max(v, y)) * a * 255 + ink[v * w + u]; ink[v * w + u] = Math.min(255, z);
+      }
+    }
+    cx.setTransform(1, 0, 0, 1, 0, 0); 
+    for (let y = y0; y < y1; y += 32) {                                   // colour it 32 rows at a time instead of keeping a second full image
+      const n = Math.min(32, y1 - y); for (let j = 0; j < n; j++) for (let x = x0, a = j * w + x0, b = (y + j) * w + x0; x < x1; x++, a++, b++) px[a] = ink[b] ? (ink[b] << 24 | INK) >>> 0 : 0;
+      cx.putImageData(img, 0, y, x0, 0, x1 - x0, n);
+    }
+    cx.save(); cx.beginPath(); cx.rect(x0, y0, x1 - x0, y1 - y0); cx.clip(); cx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr); cx.lineWidth = u1;
+    for (const l of lines) {
+      cx.strokeStyle = l.q; cx.beginPath(); cx.moveTo(l.v ? l.at : l.a, l.v ? l.a : l.at);
+      if (air) for (let s = l.a, qx, qy; s < l.b; s += 13) { const x = l.v ? l.at : s, y = l.v ? s : l.at, o = air.at(x, y), nx = x + o[0] * .8, ny = y + o[1] * .8; if (qx !== undefined) cx.quadraticCurveTo(qx, qy, (qx + nx) / 2, (qy + ny) / 2); qx = nx; qy = ny }
+      cx.lineTo(l.v ? l.at : l.b, l.v ? l.b : l.at); cx.stroke();
+    }
+    cx.restore();
+  }
+  // redraw only the patch that moved; let it settle back exactly where it was
+  function frame(air) {
+    const b = air.box; if (!b && !last) return; const m = b && last ? [Math.min(b[0], last[0]), Math.min(b[1], last[1]), Math.max(b[2], last[2]), Math.max(b[3], last[3])] : b || last;
+    if (b) weave(m, air); else weave([0, 0, 1e5, 1e5], null);            // settled: one clean repaint, exactly as it started
+    last = b && [b[0] - 54, b[1] - 54, b[2] + 54, b[3] + 54];     // a dot can land up to 52px outside its patch: clean that too
+    for (const f of floats) { const o = air.at(f.cx, f.cy); f.x = o[0]; f.y = o[1]; f.style.transform = `translate3d(${(f.x * .7).toFixed(1)}px,${(f.y * .7).toFixed(1)}px,0)` }
+  }
+  const settle = () => floats.forEach(f => { f.cx = f.offsetLeft + f.offsetWidth / 2; f.cy = f.offsetTop + f.offsetHeight / 2 });
+
+  $('belt').innerHTML = Array(4).fill(['Tasks', 'Chat', 'Docs', 'Calendar', 'Files', 'Goals', 'Reports'].map(t => `<li>${t}</li>`).join('')).join('');
+  // the panel keeps its desktop layout everywhere and shrinks as one piece
+  const fit = () => {
+    $('slot').style.setProperty('--z', Math.min(1, $('slot').clientWidth / 1024).toFixed(4));
+    const u = clamp(Math.min(innerWidth / 1920, innerHeight / 1080), 1, 2), box = $('fit'); hero.classList.toggle('big', u > 1.01); hero.style.setProperty('--u', u > 1.01 ? u.toFixed(4) : 1);
+    box.style.marginBottom = u > 1.01 ? box.offsetHeight * (u - 1) + 'px' : '';                   // the scaled block takes up its real height
+  }; fit(); addEventListener('resize', fit);
+  // full-screen menu: the beam rests while it is covered and wakes once the menu has faded
+  const burger = $('burger'), sheet = $('sheet'); let shown = false, rest;
+  const menu = open => {
+    shown = open; hero.classList.toggle('menu', open); sheet.inert = !open; burger.setAttribute('aria-expanded', open); burger.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+    document.documentElement.style.overflow = open ? 'hidden' : ''; clearTimeout(rest);
+    if (open) beam.paused = true; else rest = setTimeout(() => { beam.paused = false; beam.wake() }, 180);
+  };
+  burger.addEventListener('click', () => menu(!shown)); sheet.addEventListener('click', e => { if (e.target.closest('a,button')) setTimeout(menu, 110, false) });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && shown) { menu(false); burger.focus() } });
+  matchMedia('(min-width:861px)').addEventListener('change', e => { if (e.matches && shown) menu(false) });
+
+  window.beam = new LightFall(hero, $('app'), { at: .69, minScale: .3, maxScale: 2, onLayout: (g, s) => { backdrop(g, s); settle() }, onLand: () => hero.classList.add('lit'), onFrame: frame });
+
+  // the light sits exactly under the cursor and stays where it was left
+  const cta = $('cta'), warm = cta.querySelector('.warm'), glow = warm.firstChild, core = cta.querySelector('.face i'); let spot = 1;
+  const shine = x => { const w = cta.offsetWidth; x = clamp(x, 12, w - 12); spot = (x - 12) / (w - 24); core.style.transform = warm.style.transform = `translate3d(${x}px,0,0)`; glow.style.transform = `translate3d(${-x}px,0,0)` };
+  const place = () => { cta.style.setProperty('--w', cta.offsetWidth + 'px'); shine(12 + spot * (cta.offsetWidth - 24)) }; place(); addEventListener('resize', place);
+  for (const type of ['pointerenter', 'pointermove', 'pointerdown']) cta.addEventListener(type, e => { const r = cta.getBoundingClientRect(); shine((e.clientX - r.left) * cta.offsetWidth / r.width) }, { passive: true });
+  document.querySelectorAll('[data-pulse]').forEach(b => b.addEventListener('click', () => beam.pulse()));
+}
+</script>
+</body>
+</html>
