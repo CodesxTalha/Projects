@@ -140,11 +140,12 @@ details summary{cursor:pointer}.about{color:var(--mut);font-size:12px;margin:4px
 </section>
 <section id="right">
  <div id="summary"></div>
- <section class="box"><h3>Long pauses</h3><select id="cutOn" hidden><option value="off" selected>Keep</option><option value="on">Remove</option></select><div class="seg" data-for="cutOn"></div>
+ <section class="box"><h3>Cuts &amp; long pauses</h3><select id="cutOn" hidden><option value="off" selected>Keep</option><option value="on">Remove</option></select><div class="seg" data-for="cutOn"></div>
   <div class="row g"><div><label>Longer than (s)</label><input id="minPause" type="number" value="0.8" min="0.2" step="0.1"></div><div><label>Leave behind (s)</label><input id="keepPause" type="number" value="0.35" min="0" step="0.05"></div></div>
-  <div class="note" id="pauseInfo" style="margin-top:8px"></div>
-  <div class="note">On the timeline: drag a red edge to resize, click a red area to keep it (click again to cut), <kbd>Shift</kbd>+drag to add a cut. Changing the two numbers detects again.</div></section>
- <div class="row" style="justify-content:space-between;margin-bottom:6px"><small>Timeline</small><button id="btnFit">Show all</button></div>
+  <div class="row g"><div><label>Intro to keep (s)</label><input id="keepIn" type="number" value="1" min="0" step="0.1"></div><div><label>Outro to keep (s)</label><input id="keepOut" type="number" value="1.5" min="0" step="0.1"></div></div>
+  <div class="note" id="pauseInfo" style="margin-top:8px"></div><div id="cutList"></div>
+  <div class="note" style="margin-top:6px">Cut anything: press <b>Cut a part</b> (or <kbd>Shift</kbd>) and drag on the timeline. Drag a red edge to resize, click a red area to keep it, click again to cut.</div></section>
+ <div class="row" style="justify-content:space-between;margin-bottom:6px"><small style="flex:1">Timeline</small><button id="btnCut">&#9986; Cut a part</button><button id="btnFit">Show all</button></div>
  <canvas id="wave" width="400" height="120"></canvas>
  <details class="about"><summary>Timeline and keyboard help</summary>
   <p>Drag a marker to move a caption, click to seek, mouse wheel to zoom.<br><kbd>&larr;</kbd><kbd>&rarr;</kbd> nudge 10 ms (<kbd>Shift</kbd> 50, <kbd>Alt</kbd> 1) &nbsp;<kbd>&uarr;</kbd><kbd>&darr;</kbd> select line &nbsp;<kbd>Space</kbd> play &nbsp;<kbd>P</kbd> play line &nbsp;<kbd>O</kbd> snap to sound</p></details>
