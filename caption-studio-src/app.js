@@ -20,9 +20,10 @@ const cfg=()=>({heading:$('heading').value,credit:$('credit').value,trim:Math.ma
   imgH:Math.max(100,num('imgH',599)),imgY:num('imgY',0),imgW:Math.max(100,num('imgW',860)),
   cropX:num('cropX',50)/100,cropY:num('cropY',37)/100,zoom:num('zoom',100)/100,
   sHead:num('sHead',100)/100,sCap:num('sCap',100)/100,sCred:num('sCred',100)/100,yHead:num('yHead',0),yCap:num('yCap',0),yCred:num('yCred',0),
+  aHead:$('aHead').value,aCap:$('aCap').value,aCred:$('aCred').value,oCred:num('oCred',50)/100,
   cBg:$('cBg').value,cHead:$('cHead').value,cInk:$('cInk').value,cCred:$('cCred').value});
 const fmt=t=>t.toFixed(3);
-function status(msg,cls){const e=$('status');e.textContent=msg;e.style.color=cls==='bad'?'#b32424':cls==='ok'?'#17683a':'';}
+function status(msg,cls){const e=$('status');e.textContent=msg;e.style.color=cls==='bad'?'var(--bad)':cls==='ok'?'var(--ok)':'';}
 function hex2rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 
 // ---------- embedded binary assets (base64 strings, see build.py) ----------
@@ -72,9 +73,10 @@ function setFont(x,em,color,bold,ws){ x.font=em+'px '+FONT;x.direction='rtl';try
 function put(x,text,px,py){x.fillText(text,px,py);if(x.lineWidth>0)x.strokeText(text,px,py)}
 // Coloured words: splitting the string would break Nastaleeq shaping, so the line is drawn whole and each painted run is
 // cut out as (text up to the run's end) minus (text before the run), both right-aligned on the same edge, then tinted.
-function textLayer(text,em,color,bold,ws,baseline,marks){
-  lctx.clearRect(0,0,layerC.width,layerC.height);lctx.save();setFont(lctx,em,color,bold,ws);lctx.textAlign='center';put(lctx,text,W/2,baseline);
-  if(marks){ const right=W/2+lctx.measureText(text).width/2,words=[...text.matchAll(/\S+/g)];
+function textLayer(text,em,color,bold,ws,baseline,marks,align,boxW){
+  lctx.clearRect(0,0,layerC.width,layerC.height);lctx.save();setFont(lctx,em,color,bold,ws);lctx.textAlign='center';
+  const tw=lctx.measureText(text).width,cx=align==='left'?(W-boxW+tw)/2:align==='right'?(W+boxW-tw)/2:W/2; put(lctx,text,cx,baseline); // left/right = the image's edges
+  if(marks){ const right=cx+tw/2,words=[...text.matchAll(/\S+/g)];
     for(let a=0;a<words.length;a++){ const col=marks[a]; if(!col)continue; let b=a; while(marks[b+1]===col&&b+1<words.length)b++;
       mctx.clearRect(0,0,maskC.width,maskC.height);mctx.save();setFont(mctx,em,col,bold,ws);mctx.textAlign='right';
       put(mctx,text.slice(0,words[b].index+words[b][0].length),right,baseline);
@@ -82,10 +84,10 @@ function textLayer(text,em,color,bold,ws,baseline,marks){
       mctx.restore(); lctx.globalCompositeOperation='source-atop';lctx.drawImage(maskC,0,0);lctx.globalCompositeOperation='source-over'; a=b } }
   lctx.restore()
 }
-function drawTextAt(ctx,text,em,color,bold,ws,baseline,alpha){
+function drawTextAt(ctx,text,em,color,bold,ws,baseline,alpha,align,boxW){
   text=(text||'').trim(); if(!text||alpha<=0)return; const asc=Math.round(em*1.7),h=Math.ceil(em*3);
   if(layerC.width!==W||layerC.height<h){layerC.width=maskC.width=W;layerC.height=maskC.height=h}
-  textLayer(text,em,color,bold,ws,asc,S.marks[text]); ctx.globalAlpha=Math.min(1,alpha); ctx.drawImage(layerC,0,Math.round(baseline-asc)); ctx.globalAlpha=1
+  textLayer(text,em,color,bold,ws,asc,S.marks[text],align,boxW); ctx.globalAlpha=Math.min(1,alpha); ctx.drawImage(layerC,0,Math.round(baseline-asc)); ctx.globalAlpha=1
 }
 // heading sits above the image (a bigger one is lifted so it does not run into it), caption below it, credit at the bottom
 function layout(c){return {headBase:c.imgY-165+LAY.asc*LAY.headEm-LAY.desc*LAY.headEm*Math.max(0,c.sHead-1)+c.yHead,
@@ -104,11 +106,11 @@ function drawFrame(ctx,tV,opt){ // tV = video time in seconds
   ctx.drawImage(staticC,0,0);
   let ha=1,ca=1;
   if(opt.fades){const hs=Math.max(0,0.4-c.trim),cs=Math.max(0,0.8-c.trim);
-    ha=Math.max(0,Math.min(1,(tV-hs)/0.9,(D-1.2-tV)/0.9));ca=Math.max(0,Math.min(1,(tV-cs)/0.9,(D-1.2-tV)/0.9))*0.5}
-  else ca=0.5;
-  drawTextAt(ctx,c.heading,LAY.headEm*c.sHead,c.cHead,LAY.headBold*c.sHead,LAY.headWS*c.sHead,lay.headBase,ha);
-  drawTextAt(ctx,c.credit,LAY.credEm*c.sCred,c.cCred,0,LAY.credWS*c.sCred,lay.credBase,ca);
-  const cap=(t,a)=>drawTextAt(ctx,t,LAY.capEm*c.sCap,c.cInk,LAY.capBold*c.sCap,LAY.capWS*c.sCap,lay.capBase,a);
+    ha=Math.max(0,Math.min(1,(tV-hs)/0.9,(D-1.2-tV)/0.9));ca=Math.max(0,Math.min(1,(tV-cs)/0.9,(D-1.2-tV)/0.9))*c.oCred}
+  else ca=c.oCred;
+  drawTextAt(ctx,c.heading,LAY.headEm*c.sHead,c.cHead,LAY.headBold*c.sHead,LAY.headWS*c.sHead,lay.headBase,ha,c.aHead,c.imgW);
+  drawTextAt(ctx,c.credit,LAY.credEm*c.sCred,c.cCred,0,LAY.credWS*c.sCred,lay.credBase,ca,c.aCred,c.imgW);
+  const cap=(t,a)=>drawTextAt(ctx,t,LAY.capEm*c.sCap,c.cInk,LAY.capBold*c.sCap,LAY.capWS*c.sCap,lay.capBase,a,c.aCap,c.imgW);
   if(!opt.fades&&S.lines.some(l=>l.start==null)){ if(S.lines[S.sel])cap(S.lines[S.sel].text,1) } // not timed yet: preview the selected line
   else { const ct=CT||captionTimes();
     for(let i=0;i<S.lines.length;i++){ if(tA>=ct.show[i]&&tA<ct.hide[i]){ cap(S.lines[i].text,Math.min(1,(tA-ct.show[i])/LAY.fadeCap)); break } } }
@@ -139,14 +141,14 @@ async function toMono16k(buf){
   const r=await o.startRendering(); return r.getChannelData(0).slice()
 }
 async function loadAudio(file){
-  status('Decoding audio...'); S.audio=null; S.emis=null; S.aligned=false; S.lines.forEach(l=>{l.start=null;l.end=null;l.manual=false;l.anch=false;l.conf=null;l.q=null});
+  $('audioName').textContent=file.name; status('Decoding audio...'); S.audio=null; S.emis=null; S.aligned=false; S.lines.forEach(l=>{l.start=null;l.end=null;l.manual=false;l.anch=false;l.conf=null;l.q=null});
   const buf=await decodeFile(file); S.buf=buf; S.x16=await toMono16k(buf);
   S.audio={name:file.name,size:file.size,dur:buf.duration,key:file.name+'|'+file.size+'|'+buf.length};
   const a=$('aud'); if(a.dataset.url)URL.revokeObjectURL(a.dataset.url); a.dataset.url=URL.createObjectURL(file); a.src=a.dataset.url;
   S.an=null; S.t0=0; S.t1=Math.min(8,buf.duration); status('Audio ready: '+buf.duration.toFixed(2)+' s'); updateButtons(); invalidate(); renderAll();
 }
 async function loadImage(file){
-  const bm=await createImageBitmap(file); S.img=bm; const c=cfg();
+  const bm=await createImageBitmap(file); S.img=bm; const c=cfg(); $('imgName').textContent=file.name; showPalettes();
   // box height: follow the chosen ratio; in 'free' keep it unless the whole image is shorter than the box
   if($('ratio').value==='free'){ const natural=Math.round(c.imgW*bm.height/bm.width); if(natural<c.imgH)$('imgH').value=natural } else applyRatio();
   invalidate(true); updateButtons()
@@ -165,7 +167,7 @@ function syncLinesFromScript(){
 }
 function measureAll(){
   S.lines.forEach(l=>{l.width=S.fontOK?measureLine(l.text):0});
-  const over=S.lines.filter(l=>l.width>maxLineW()).length; $('lncount').textContent=S.lines.length+' lines'+(over?' - '+over+' too wide!':''); $('lncount').style.color=over?'#b32424':'';
+  const over=S.lines.filter(l=>l.width>maxLineW()).length; $('lncount').textContent=S.lines.length+' lines'+(over?' - '+over+' too wide!':''); $('lncount').style.color=over?'var(--bad)':'';
 }
 function lineStatus(i){
   const l=S.lines[i],r=[];let lvl=0;
@@ -185,10 +187,10 @@ function lineStatus(i){
   return {lvl,badge,cls,msgs:r.length?r:[l.anch?'Starts right after a pause (onset measured from the audio).':'Mid-speech boundary (no pause) - normally within ~0.05 s.']}
 }
 function renderLines(){
-  const box=$('lines'); box.innerHTML='';
+  const box=$('lines'); box.innerHTML=S.lines.length?'':'<div class="empty">Add your files, then paste the script in the Script tab. Captions appear here.</div>';
   S.lines.forEach((l,i)=>{ const st=lineStatus(i); const d=document.createElement('div'); d.className='ln'+(i===S.sel?' sel':'')+(l.manual?' man':''); d.dataset.i=i;
     d.innerHTML='<div class="n">'+(i+1)+'</div><div class="tm"><button data-a="m" title="-10 ms (Shift -50)">-</button><input value="'+(l.start==null?'':fmt(l.start))+'" data-a="t"><button data-a="p" title="+10 ms (Shift +50)">+</button></div><div class="bd '+st.cls+'">'+st.badge+'</div><div class="tx"></div>';
-    const tx=d.querySelector('.tx'); tx.textContent=l.text; const sm=document.createElement('small'); sm.textContent=st.msgs.join(' '); sm.style.color=st.lvl>=2?'#b32424':st.lvl===1?'#8a5600':'#777'; tx.appendChild(sm);
+    const tx=d.querySelector('.tx'); tx.textContent=l.text; const sm=document.createElement('small'); sm.textContent=st.msgs.join(' '); sm.className='l'+Math.min(2,st.lvl); tx.appendChild(sm);
     box.appendChild(d)});
   summary();
 }
@@ -203,7 +205,7 @@ function renderAll(){ renderLines(); renderPaint(); invalidate() }
 // ---------- colour words ----------
 function renderPaint(){
   const box=$('paint');box.innerHTML='';
-  [['Heading',$('heading').value],['Caption (selected line)',S.lines[S.sel]?S.lines[S.sel].text:''],['Credit',$('credit').value]].forEach(([name,t])=>{
+  [['Title',$('heading').value],['Caption (selected line)',S.lines[S.sel]?S.lines[S.sel].text:''],['Footer name',$('credit').value]].forEach(([name,t])=>{
     t=t.trim(); if(!t)return; const lb=document.createElement('label');lb.textContent=name; const d=document.createElement('div');d.className='words';
     (t.match(/\S+/g)||[]).forEach((w,i)=>{const b=document.createElement('button');b.textContent=w;const col=(S.marks[t]||{})[i];if(col){b.style.color=col;b.style.borderColor=col}
       b.onclick=()=>{const m=S.marks[t]||(S.marks[t]={});if(m[i]===$('cPaint').value)delete m[i];else m[i]=$('cPaint').value;if(!Object.keys(m).length)delete S.marks[t];save();renderPaint();invalidate()};d.appendChild(b)});
@@ -230,22 +232,23 @@ $('lines').addEventListener('focusin',e=>{const row=e.target.closest('.ln');if(r
 // ---------- waveform / timeline ----------
 const wave=$('wave'),wctx=wave.getContext('2d');
 function drawWave(){
-  const w=wave.width,h=wave.height;wctx.clearRect(0,0,w,h); wctx.fillStyle='#fbfaff';wctx.fillRect(0,0,w,h);
-  if(!S.x16){wctx.fillStyle='#999';wctx.font='14px system-ui';wctx.fillText('Load a voiceover to see the waveform',14,h/2);return}
+  if(wave.clientWidth&&wave.width!==wave.clientWidth)wave.width=wave.clientWidth;
+  const w=wave.width,h=wave.height;wctx.clearRect(0,0,w,h); wctx.fillStyle='#12101a';wctx.fillRect(0,0,w,h);
+  if(!S.x16){wctx.fillStyle='#9a95b0';wctx.font='14px system-ui';wctx.fillText('Add a voiceover to see the waveform',14,h/2);return}
   const t0=S.t0,t1=S.t1,span=t1-t0,sr=16000,x=S.x16,mid=h/2+6,amp=(h-30)/2;
   const X=t=>(t-t0)/span*w;
-  if(S.an){wctx.fillStyle='#ece9f5';for(const p of S.an.pauses){if(p.e<t0||p.s>t1)continue;wctx.fillRect(X(Math.max(p.s,t0)),0,X(Math.min(p.e,t1))-X(Math.max(p.s,t0)),h)}}
+  if(S.an){wctx.fillStyle='#1f1b2c';for(const p of S.an.pauses){if(p.e<t0||p.s>t1)continue;wctx.fillRect(X(Math.max(p.s,t0)),0,X(Math.min(p.e,t1))-X(Math.max(p.s,t0)),h)}}
   wctx.fillStyle='#7d6fb0';const spp=span*sr/w;
   for(let px=0;px<w;px++){const a=Math.floor((t0+px/w*span)*sr),b=Math.min(x.length,Math.max(a+1,Math.floor(a+spp)));let mn=0,mx=0;for(let k=a;k<b;k+=Math.max(1,(spp/8)|0)){const v=x[k];if(v<mn)mn=v;if(v>mx)mx=v}
     wctx.fillRect(px,mid-mx*amp,1,Math.max(1,(mx-mn)*amp))}
   // ticks
-  wctx.fillStyle='#666';wctx.font='11px system-ui';const step=span>20?5:span>8?2:span>3?1:0.5;
+  wctx.fillStyle='#9a95b0';wctx.font='11px system-ui';const step=span>20?5:span>8?2:span>3?1:0.5;
   for(let t=Math.ceil(t0/step)*step;t<t1;t+=step){const px=X(t);wctx.fillRect(px,h-12,1,12);wctx.fillText(t.toFixed(step<1?1:0)+'s',px+3,h-2)}
   // markers
   S.lines.forEach((l,i)=>{ if(l.start==null||l.start<t0-0.01||l.start>t1+0.01)return; const px=X(l.start),st=lineStatus(i);
     wctx.strokeStyle=st.lvl>=2?'#cf3a3a':st.lvl===1?'#d98a0b':'#2e9e5b';wctx.lineWidth=i===S.sel?3:1.5;wctx.beginPath();wctx.moveTo(px,14);wctx.lineTo(px,h-12);wctx.stroke();
     wctx.fillStyle=wctx.strokeStyle;wctx.fillRect(px,0,18+(i>=9?6:0),14);wctx.fillStyle='#fff';wctx.font='bold 11px system-ui';wctx.fillText(String(i+1),px+3,11)});
-  const ph=$('aud').currentTime; if(ph>=t0&&ph<=t1){wctx.strokeStyle='#111';wctx.lineWidth=1;wctx.beginPath();wctx.moveTo(X(ph),0);wctx.lineTo(X(ph),h);wctx.stroke()}
+  const ph=$('aud').currentTime; if(ph>=t0&&ph<=t1){wctx.strokeStyle='#fff';wctx.lineWidth=1;wctx.beginPath();wctx.moveTo(X(ph),0);wctx.lineTo(X(ph),h);wctx.stroke()}
   // follow playhead
   if(!$('aud').paused&&(ph>t1-0.4||ph<t0)){const w2=t1-t0;S.t0=Math.max(0,ph-0.5);S.t1=S.t0+w2}
 }
@@ -264,7 +267,7 @@ function snapOnset(i){ const l=S.lines[i]; if(!S.an||l.start==null)return; let b
   if(best!==null){setStart(i,best,true)} else status('No sound onset within 0.3 s of this line start.') }
 document.addEventListener('keydown',e=>{
   if(e.target&&['TEXTAREA','SELECT'].includes(e.target.tagName))return;
-  if(e.target&&e.target.tagName==='INPUT'&&e.target.dataset.a!=='t'&&e.target.type!=='range'&&e.target.type!=='file')return;
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.dataset.a!=='t'&&e.target.type!=='file')return;
   if(e.target&&e.target.tagName==='INPUT'&&e.target.dataset.a==='t'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
   const l=S.lines[S.sel];
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ if(!l||l.start==null)return; e.preventDefault(); const st=e.altKey?0.001:e.shiftKey?0.05:0.01; setStart(S.sel,l.start+(e.key==='ArrowLeft'?-st:st),true); $('aud').currentTime=Math.max(0,l.start-0.02);invalidate() }
@@ -390,11 +393,11 @@ function updateButtons(){ $('btnExport').disabled=!(S.audio&&S.lines.length&&S.l
 // ---------- inputs ----------
 $('audioFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadAudio(f)}catch(err){status('Could not decode this audio file: '+err.message,'bad')}}};
 $('imgFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadImage(f)}catch(err){status('Could not open this image: '+err.message,'bad')}}};
-const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
+const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','aHead','aCap','aCred','oCred','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
 const STORE='captionStudio';
 function save(){ try{localStorage.setItem(STORE,JSON.stringify({v:Object.fromEntries(SAVED.map(i=>[i,$(i).value])),marks:S.marks}))}catch(e){} }
 function restore(){ try{const d=JSON.parse(localStorage.getItem(STORE));if(!d)return;SAVED.forEach(i=>{if(d.v[i]!=null)$(i).value=d.v[i]});S.marks=d.marks||{}}catch(e){} }
-function showValues(){ document.querySelectorAll('output[for]').forEach(o=>{const i=$(o.htmlFor);o.textContent=i.value+(i.dataset.unit||'')}) }
+function showValues(){ syncSegs(); document.querySelectorAll('output[for]').forEach(o=>{const i=$(o.htmlFor);o.textContent=i.value+(i.dataset.unit||'')}) }
 function applyRatio(){ const r=$('ratio').value; if(r==='free')return; let k; if(r==='orig'){if(!S.img)return;k=S.img.width/S.img.height}else{const [a,b]=r.split(':');k=a/b}
   $('imgH').value=Math.round(num('imgW',860)/k) }
 function applyFormat(){ const f=FORMATS[$('format').value]||FORMATS['9x16']; W=f.w;H=f.h; prev.width=staticC.width=W;prev.height=staticC.height=H; S.bgKey='';
@@ -411,8 +414,45 @@ $('btnReset').onclick=()=>{try{localStorage.removeItem(STORE)}catch(e){} locatio
 let scriptTimer=null;
 $('script').addEventListener('input',()=>{ clearTimeout(scriptTimer); scriptTimer=setTimeout(()=>{syncLinesFromScript();renderAll();updateButtons()},250) });
 function applyTheme(n){const t=THEMES[n];$('cBg').value=t.bg;$('cHead').value=t.head;$('cInk').value=t.ink;$('cCred').value=t.cred;
-  if($('format').value==='9x16'){$('ratio').value='free';$('imgW').value=860;$('imgH').value=t.imgH;$('imgY').value=t.imgY} invalidate(true);save()}
+  if($('format').value==='9x16'){$('ratio').value='free';$('imgW').value=860;$('imgH').value=t.imgH;$('imgY').value=t.imgY} invalidate(true);showValues();save()}
 $('presetLilac').onclick=()=>applyTheme('lilac');$('presetBeige').onclick=()=>applyTheme('beige');
+
+// ---------- tabs + button groups (the hidden <select> stays the source of truth) ----------
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.panel').forEach(p=>p.hidden=p.dataset.tab!==b.dataset.go)});
+document.querySelectorAll('.seg').forEach(g=>{const sel=$(g.dataset.for);[...sel.options].forEach(o=>{const b=document.createElement('button');b.textContent=o.text;b.dataset.v=o.value;
+  b.onclick=()=>{sel.value=o.value;sel.dispatchEvent(new Event('input'))};g.appendChild(b)})});
+function syncSegs(){document.querySelectorAll('.seg').forEach(g=>{const v=$(g.dataset.for).value;[...g.children].forEach(b=>b.classList.toggle('on',b.dataset.v===v))})}
+
+// ---------- auto colour: palettes built from the picture, text forced to readable contrast ----------
+function hsl(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+const lum=c=>{const [r,g,b]=hex2rgb(c).map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*r+0.7152*g+0.0722*b};
+const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)};
+function readable(h,s,l,bg,min){const up=lum(bg)<0.18;let c=hsl(h,s,l);while(contrast(c,bg)<min&&l>0&&l<1){l=Math.max(0,Math.min(1,l+(up?0.02:-0.02)));c=hsl(h,s,l)}return c}
+function imageHues(img){ // the two strongest hues in the picture, weighted by how colourful the pixels are
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.drawImage(img,0,0,64,64);const d=x.getImageData(0,0,64,64).data;
+  const bins=Array.from({length:24},()=>({w:0,x:0,y:0,s:0}));let sat=0,n=0;
+  for(let i=0;i<d.length;i+=4){ if(d[i+3]<128)continue; const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),ch=mx-mn,l=(mx+mn)/2; n++; if(ch<0.04)continue;
+    const h=60*(mx===r?((g-b)/ch+6)%6:mx===g?(b-r)/ch+2:(r-g)/ch+4),s=ch/(1-Math.abs(2*l-1)||1),w=ch,k=bins[(h/15|0)%24]; sat+=ch;
+    k.w+=w;k.x+=w*Math.cos(h*Math.PI/180);k.y+=w*Math.sin(h*Math.PI/180);k.s+=w*Math.min(1,s) }
+  const hue=k=>(Math.atan2(k.y,k.x)*180/Math.PI+360)%360,top=[...bins].sort((a,b)=>b.w-a.w),a=top[0];
+  if(!a.w)return {h1:35,h2:35,s:0.06}; // black and white picture
+  const h1=hue(a),far=top.find(k=>k.w>a.w*0.08&&Math.abs(((hue(k)-h1+540)%360)-180)>45);
+  return {h1,h2:far?hue(far):(h1+35)%360,s:sat/n<0.05?0.12:Math.max(0.3,Math.min(0.75,a.s/a.w))} }
+function palettes(img){ const {h1,h2,s}=imageHues(img);
+  const make=(name,bg,hh,hl,il,is,cl)=>({name,bg,head:readable(hh,s,hl,bg,4.5),ink:readable(h1,s*is,il,bg,7),cred:readable(h1,s*0.5,cl,bg,4.5)});
+  return [make('Soft',hsl(h1,s*0.6,0.91),h1,0.34,0.11,0.8,0.34),
+          make('Tinted',hsl(h1,s*0.75,0.8),h2,0.28,0.1,0.9,0.26),
+          make('Deep',hsl(h1,s*0.8,0.2),h2,0.76,0.95,0.35,0.76),
+          make('Night',hsl(h1,s*0.5,0.07),h1,0.74,0.93,0.25,0.68)] }
+function showPalettes(){
+  const box=$('auto');box.innerHTML='<small>Colours from your image:</small>';box.hidden=false;
+  const before=['cBg','cHead','cInk','cCred'].map(i=>$(i).value);
+  const apply=(v,el)=>{['cBg','cHead','cInk','cCred'].forEach((id,i)=>$(id).value=v[i]);box.querySelectorAll('.pal').forEach(b=>b.classList.toggle('on',b===el));invalidate(true);save()};
+  const add=(name,v)=>{const b=document.createElement('button');b.className='pal';b.style.background=v[0];
+    b.innerHTML='<b style="color:'+v[1]+'">Aa</b><i style="color:'+v[2]+'">'+name+'</i>';b.onclick=()=>apply(v,b);box.appendChild(b)};
+  palettes(S.img).forEach(p=>add(p.name,[p.bg,p.head,p.ink,p.cred])); add('Previous',before);
+}
 
 // drag & drop anywhere: audio / image / .txt script
 addEventListener('dragover',e=>e.preventDefault());

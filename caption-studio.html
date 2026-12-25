@@ -2,110 +2,145 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Caption Studio</title>
 <style>
-:root{--bg:#f3f1f7;--ink:#1d1a2b;--mut:#6b6880;--line:#dcd8e8;--acc:#5b2a86;--ok:#2e9e5b;--chk:#d98a0b;--bad:#cf3a3a;--card:#fff}
+:root{--bg:#0e0d14;--panel:#17151f;--box:#1e1b29;--field:#12101a;--line:#2e2a3d;--ink:#eeecf6;--mut:#9a95b0;--acc:#8b5cf6;--acc2:#a78bfa;--ok:#4ade80;--chk:#fbbf24;--bad:#f87171}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.35 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:10px 16px;background:#2a1f3d;color:#fff;display:flex;gap:12px;align-items:baseline}
-header h1{font-size:17px;margin:0;font-weight:600}header span{opacity:.7;font-size:12px}
-main{display:grid;grid-template-columns:330px 360px 1fr;gap:12px;padding:12px;align-items:start}
-@media(max-width:1250px){main{grid-template-columns:330px 1fr}}
-body.wide main{grid-template-columns:330px 520px 1fr}
-@media(max-width:1350px){body.wide main{grid-template-columns:330px 1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
-.card h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
-label{display:block;font-size:12px;color:var(--mut);margin:6px 0 2px}
-input[type=text],input[type=number],textarea,select{width:100%;font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
-textarea{height:210px;direction:rtl;font-family:'JNstudio',serif;font-size:20px;line-height:1.9;resize:vertical}
-input[type=color]{width:44px;height:26px;padding:0;border:1px solid var(--line);border-radius:5px;background:none}
-.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
-.row.n>*{flex:none}
-button{font:inherit;padding:6px 11px;border-radius:7px;border:1px solid #b9b3cf;background:#f1eef9;cursor:pointer;color:var(--ink)}
-button:hover{background:#e6e1f5}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.pri:hover{background:#4a2070}
-button:disabled{opacity:.45;cursor:default}
-small,.hint{color:var(--mut);font-size:12px}
-#stage{min-width:0}
-input[type=range]{width:100%}output{color:var(--ink)}
-.words{display:flex;flex-wrap:wrap;gap:4px;direction:rtl}.words button{font:19px/1.8 'JNstudio',serif;padding:0 8px;background:#fff}
-#prev{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px;background:#ddd}
-#bar{height:8px;background:#e3dff0;border-radius:4px;overflow:hidden;margin:6px 0}#barf{height:100%;width:0;background:var(--acc);transition:width .15s}
-#status{font-size:12px;min-height:18px;color:var(--mut)}
-#wavewrap{position:relative}#wave{width:100%;height:150px;display:block;background:#fbfaff;border:1px solid var(--line);border-radius:6px;cursor:crosshair}
-#lines{border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.ln{display:grid;grid-template-columns:34px 112px 78px 1fr;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid #eee;background:#fff}
-.ln:last-child{border-bottom:0}.ln.sel{background:#efe9fb;outline:2px solid var(--acc);outline-offset:-2px}
-.ln .n{color:var(--mut);font-size:12px}
-.ln .tm{display:flex;gap:2px}.ln .tm input{width:72px;padding:3px 4px;font-variant-numeric:tabular-nums}
-.ln .tm button{padding:1px 6px}
-.ln .tx{direction:rtl;font:21px/1.7 'JNstudio',serif;text-align:right}
-.ln .tx small{display:block;direction:ltr;text-align:left;font:11px/1.3 system-ui}
-.ln .bd{font-size:11px;font-weight:600;text-align:center;border-radius:10px;padding:2px 4px;white-space:nowrap}
-.bd.ok{background:#dff3e6;color:#17683a}.bd.chk{background:#fdebc9;color:#8a5600}.bd.bad{background:#fbd9d9;color:#9b1c1c}.bd.na{background:#eee;color:#666}
-.ln.man .tm input{border-color:var(--acc);background:#f4efff}
-#summary{padding:8px 10px;border-radius:8px;margin-bottom:8px;font-size:13px;display:none}
-#summary.ok{display:block;background:#e3f5ea;color:#17683a}#summary.chk{display:block;background:#fff1d6;color:#7a4b00}#summary.bad{display:block;background:#fde2e2;color:#8b1717}
-kbd{background:#eee;border:1px solid #ccc;border-radius:3px;padding:0 4px;font-size:11px}
-a.dl{display:inline-block;margin-top:6px;font-weight:600}
-.note{font-size:11px;color:var(--mut);margin-top:6px}
-@media(max-width:760px){main,body.wide main{grid-template-columns:minmax(0,1fr)}}
+html,body{height:100%}
+body{margin:0;font:13px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);color-scheme:dark;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
+header h1::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--acc2),#f472b6);margin-right:8px}
+header .sp{flex:1}
+#exportbox{display:flex;align-items:center;gap:10px}
+#status2{font-size:12px;color:var(--mut);max-width:420px}#status2 a{color:var(--acc2)}
+#bar2{width:120px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:360px minmax(0,1fr) 420px}
+#left,#right{min-height:0;overflow:auto;background:var(--panel)}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line);padding:12px}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:4px;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 0}
+nav button.on{background:var(--box);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.panel{padding:12px}
+.box{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+h3{margin:0 0 10px;font-size:13px;font-weight:650}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+input[type=text],input[type=number],textarea,select{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,.drop:focus-within{outline:2px solid var(--acc2);outline-offset:1px}
+textarea{height:300px;direction:rtl;font:20px/2 'JNstudio',serif;resize:vertical}
+input.ur{font:20px/1.8 'JNstudio',serif;direction:rtl}
+input[type=color]{width:42px;height:28px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--field);cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#2a2638;color:var(--ink);cursor:pointer}
+button:hover{background:#353048}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button.pri:hover{background:#7c4dee}
+button:disabled{opacity:.4;cursor:default}
+.sl{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:10px}.sl label{margin:0 0 4px}.sl output{font-size:12px;font-variant-numeric:tabular-nums}.sl input{grid-column:1/-1}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:5px 8px;white-space:nowrap}
+.seg[data-for=ratio]{display:grid;grid-template-columns:repeat(4,1fr)}
+.seg button.on{background:var(--acc);color:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row.g>*{flex:1;min-width:0}
+.colrow{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.colrow label{margin:0}
+.drop{display:block;margin:0 0 8px;padding:14px;border:1.5px dashed #453f5c;border-radius:10px;cursor:pointer;text-align:center;position:relative;color:var(--ink)}
+.drop:hover{border-color:var(--acc2);background:#221e30}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{display:block;font-size:13px}.drop span{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint,.note,small{color:var(--mut);font-size:12px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar>div{height:100%;width:0;background:var(--acc);transition:width .15s}
+#bar{margin:8px 0}#status{margin-top:6px;font-size:12px;min-height:18px;color:var(--mut)}
+#stage{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;background:radial-gradient(circle at 50% 35%,#1b1826,var(--bg) 70%)}
+#prev{display:block;max-width:100%;max-height:calc(100vh - 260px);min-height:220px;object-fit:contain;border-radius:10px;box-shadow:0 18px 50px #0009}
+body.wide #prev{width:100%;min-height:0}
+#auto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.pal{display:flex;flex-direction:column;align-items:center;justify-content:center;width:74px;height:50px;padding:0;border-radius:10px;border:2px solid transparent;line-height:1.15}
+.pal b{font-size:17px}.pal i{font-style:normal;font-size:10px}.pal.on{border-color:var(--acc2)}.pal:hover{filter:brightness(1.08)}
+.words{display:flex;flex-wrap:wrap;gap:4px;direction:rtl}.words button{font:19px/1.8 'JNstudio',serif;padding:0 9px;background:#f4f2fa;color:#1d1a2b;border:2px solid transparent}.words button:hover{background:#fff}
+#wave{width:100%;height:120px;display:block;border:1px solid var(--line);border-radius:10px;cursor:crosshair;touch-action:none}
+kbd{background:var(--box);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px}
+details summary{cursor:pointer}.about{color:var(--mut);font-size:12px;margin:4px 0}.about a{color:var(--acc2)}
+#summary{padding:9px 11px;border-radius:10px;margin-bottom:10px;display:none}
+#summary.ok{display:block;background:#10301f;color:var(--ok)}#summary.chk{display:block;background:#33280c;color:var(--chk)}#summary.bad{display:block;background:#361618;color:var(--bad)}
+#lines{margin-top:10px}
+.empty{border:1.5px dashed var(--line);border-radius:10px;padding:20px;text-align:center;color:var(--mut)}
+.ln{display:grid;grid-template-columns:24px auto 1fr;gap:4px 8px;align-items:center;padding:8px;margin-bottom:6px;border:1px solid var(--line);border-radius:10px;background:var(--box)}
+.ln.sel{border-color:var(--acc);background:#262038}
+.ln .n{color:var(--mut)}
+.ln .tm{display:flex;gap:2px}.ln .tm input{width:76px;padding:3px 6px;font-variant-numeric:tabular-nums}.ln .tm button{padding:1px 8px}
+.ln .bd{justify-self:end;font-size:11px;font-weight:600;border-radius:10px;padding:2px 8px}
+.bd.ok{background:#10301f;color:var(--ok)}.bd.chk{background:#33280c;color:var(--chk)}.bd.bad{background:#361618;color:var(--bad)}.bd.na{background:#2a2638;color:var(--mut)}
+.ln .tx{grid-column:1/-1;direction:rtl;font:21px/1.9 'JNstudio',serif;text-align:right}
+.ln .tx small{display:block;direction:ltr;text-align:left;font:11px/1.35 system-ui}
+.tx small.l2{color:var(--bad)}.tx small.l1{color:var(--chk)}
+.ln.man .tm input{border-color:var(--acc)}
+@media(max-width:1150px){main{grid-template-columns:340px minmax(0,1fr)}#right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);overflow:visible}body{height:auto}#left,#stage{max-height:calc(100vh - 54px)}}
+@media(max-width:760px){header{flex-wrap:wrap}main{grid-template-columns:minmax(0,1fr)}#stage{order:-1;max-height:none;overflow:visible}#left{border-right:0;max-height:none;overflow:visible}#prev{max-height:65vh}}
 </style></head>
 <body>
-<header><h1>Caption Studio</h1><span>voiceover + image + script &rarr; auto-timed captions &rarr; MP4 &nbsp;|&nbsp; works offline, nothing leaves this computer &nbsp;|&nbsp; you can also drag &amp; drop the audio, image or a .txt script onto the page</span></header>
+<header><h1>Caption Studio</h1><button id="btnReset" title="Forget saved settings and colours">Reset</button><span class="sp"></span>
+ <div id="exportbox"><div id="status2"></div><div id="bar2" class="bar" style="display:none"><div id="barf2"></div></div><button id="btnExport" class="pri" disabled>Export MP4</button></div></header>
 <main>
-<section id="left">
- <div class="card"><h2>1. Files</h2>
-  <label>Voiceover audio (WAV / MP3 / M4A)</label><input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac">
-  <label>Image</label><input id="imgFile" type="file" accept="image/*">
-  <label>Video ratio</label><select id="format"><option value="9x16">9:16 - Reels / Shorts / TikTok</option><option value="4x5">4:5 - Instagram post</option><option value="1x1">1:1 - Square</option><option value="16x9">16:9 - YouTube</option></select>
-  <label>Image ratio</label><select id="ratio"><option value="free">Free (set height)</option><option value="orig">Original (whole image)</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option></select>
-  <div class="row"><div><label>Width (px)</label><input id="imgW" type="number" value="860" min="100" max="1920" step="10"></div>
-   <div><label>Height (px)</label><input id="imgH" type="number" value="599" min="100" max="1920" step="10"></div>
-   <div><label>Top Y (px)</label><input id="imgY" type="number" value="570" min="0" max="1800" step="10"></div></div>
-  <label>Zoom <output for="zoom"></output></label><input id="zoom" type="range" min="100" max="300" value="100" data-unit="%">
-  <label>Crop left / right <output for="cropX"></output></label><input id="cropX" type="range" min="0" max="100" value="50" data-unit="%">
-  <label>Crop up / down <output for="cropY"></output></label><input id="cropY" type="range" min="0" max="100" value="37" data-unit="%">
- </div>
- <div class="card"><h2>2. Script &mdash; one caption per line</h2>
-  <textarea id="script" spellcheck="false" placeholder="Paste the Urdu script here. Each line = one caption. Lines are never re-cut."></textarea>
-  <div class="row n" style="margin-top:6px"><button id="btnAlign" class="pri">Auto-time captions</button><small id="lncount"></small></div>
-  <div id="bar" style="display:none"><div id="barf"></div></div><div id="status"></div>
- </div>
- <div class="card"><h2>3. Text &amp; look</h2>
-  <label>Heading</label><input id="heading" type="text" dir="rtl" style="font:20px 'JNstudio',serif">
-  <label>Credit line (bottom)</label><input id="credit" type="text" dir="rtl" style="font:20px 'JNstudio',serif">
-  <div class="row"><div><label>Heading size <output for="sHead"></output></label><input id="sHead" type="range" min="40" max="220" value="100" data-unit="%"></div><div><label>move up / down <output for="yHead"></output></label><input id="yHead" type="range" min="-500" max="500" value="0" data-unit=" px"></div></div>
-  <div class="row"><div><label>Caption size <output for="sCap"></output></label><input id="sCap" type="range" min="40" max="220" value="100" data-unit="%"></div><div><label>move up / down <output for="yCap"></output></label><input id="yCap" type="range" min="-500" max="500" value="0" data-unit=" px"></div></div>
-  <div class="row"><div><label>Credit size <output for="sCred"></output></label><input id="sCred" type="range" min="40" max="300" value="100" data-unit="%"></div><div><label>move up / down <output for="yCred"></output></label><input id="yCred" type="range" min="-500" max="500" value="0" data-unit=" px"></div></div>
-  <div class="row n" style="margin-top:8px;gap:14px;flex-wrap:wrap">
-   <span><label>Background</label><input id="cBg" type="color" value="#e5deef"></span>
-   <span><label>Heading</label><input id="cHead" type="color" value="#5b2a86"></span>
-   <span><label>Caption ink</label><input id="cInk" type="color" value="#150f2a"></span>
-   <span><label>Credit</label><input id="cCred" type="color" value="#4a4066"></span></div>
-  <div class="row n" style="margin-top:8px"><button id="presetLilac">Lilac (video 2)</button><button id="presetBeige">Beige (video 1)</button><button id="btnReset" title="Forget saved settings and colours">Reset all</button></div>
-  <div class="row" style="margin-top:6px"><div><label>Start trim (s)</label><input id="trim" type="number" value="0.8" step="0.05" min="0"></div>
-   <div><label>Video quality</label><select id="vq"><option value="20000000" selected>Clean (20 Mbps, ~25 MB)</option><option value="8000000">Smaller (8 Mbps, ~13 MB, fades can look blocky)</option></select></div></div>
- </div>
- <div class="card"><h2>4. Export</h2>
-  <button id="btnExport" class="pri" disabled>Export MP4 (1080&times;1920)</button>
-  <div id="bar2" style="height:8px;background:#e3dff0;border-radius:4px;overflow:hidden;margin:8px 0;display:none"><div id="barf2" style="height:100%;width:0;background:var(--acc)"></div></div>
-  <div id="status2" class="hint"></div>
- </div>
-<details class="card" style="font-size:12px;color:var(--mut)"><summary style="cursor:pointer">About &amp; licences</summary>
- <p>Everything runs inside this one file, offline. Timing = CavaAlign v1 speech model (int8, AGPL-3.0, cava-reader) run with onnxruntime-web (MIT) + a CTC aligner written for Urdu text. MP4 = browser H.264 encoder + Mediabunny (MPL-2.0); AAC audio via the browser, or @mediabunny/aac-encoder (MPL-2.0, FFmpeg libavcodec LGPL-2.1) when the browser has none. Font: Jameel Noori Nastaleeq (subset). Source and licence notes: <a href="https://github.com/CodesxTalha/Projects/tree/main/caption-studio-src">github.com/CodesxTalha/Projects</a>.</p></details>
+<aside id="left">
+<nav><button data-go="media" class="on">Media</button><button data-go="script">Script</button><button data-go="text">Text</button><button data-go="colour">Colour</button></nav>
+<div class="panel" data-tab="media">
+<section class="box"><h3>Files</h3>
+ <label class="drop"><b>Voiceover</b><span id="audioName">Click or drop a WAV / MP3 / M4A</span><input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac"></label>
+ <label class="drop"><b>Image</b><span id="imgName">Click or drop a picture</span><input id="imgFile" type="file" accept="image/*"></label>
 </section>
+<section class="box"><h3>Video shape</h3><select id="format" hidden><option value="9x16" selected>9:16 Reel</option><option value="4x5">4:5 Post</option><option value="1x1">1:1</option><option value="16x9">16:9</option></select><div class="seg" data-for="format"></div></section>
+<section class="box"><h3>Image shape</h3><select id="ratio" hidden><option value="free" selected>Free</option><option value="orig">Original</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option></select><div class="seg" data-for="ratio"></div>
+ <div class="row g"><div><label>Width</label><input id="imgW" type="number" value="860" min="100" max="1920" step="10"></div><div><label>Height</label><input id="imgH" type="number" value="599" min="100" max="1920" step="10"></div><div><label>From top</label><input id="imgY" type="number" value="570" min="0" max="1800" step="10"></div></div>
+ <div class="sl"><label>Zoom</label><output for="zoom"></output><input id="zoom" type="range" min="100" max="300" value="100" data-unit="%"></div>
+ <div class="sl"><label>Move left / right</label><output for="cropX"></output><input id="cropX" type="range" min="0" max="100" value="50" data-unit="%"></div>
+ <div class="sl"><label>Move up / down</label><output for="cropY"></output><input id="cropY" type="range" min="0" max="100" value="37" data-unit="%"></div>
+</section>
+<section class="box"><h3>Video</h3>
+ <div class="row g"><div><label>Cut from audio start (s)</label><input id="trim" type="number" value="0.8" step="0.05" min="0"></div>
+ <div><label>Quality</label><select id="vq"><option value="20000000" selected>Clean (~25 MB)</option><option value="8000000">Smaller (~13 MB)</option></select></div></div>
+</section>
+<details class="about"><summary>About &amp; licences</summary>
+ <p>Everything runs inside this one file, offline. Timing = CavaAlign v1 speech model (int8, AGPL-3.0, cava-reader) run with onnxruntime-web (MIT) + a CTC aligner written for Urdu text. MP4 = browser H.264 encoder + Mediabunny (MPL-2.0); AAC audio via the browser, or @mediabunny/aac-encoder (MPL-2.0, FFmpeg libavcodec LGPL-2.1) when the browser has none. Font: Jameel Noori Nastaleeq (subset). Source and licence notes: <a href="https://github.com/CodesxTalha/Projects/tree/main/caption-studio-src">github.com/CodesxTalha/Projects</a>.</p></details>
+</div>
+<div class="panel" data-tab="script" hidden>
+<section class="box"><h3>Script &mdash; one caption per line</h3>
+ <textarea id="script" spellcheck="false" placeholder="Paste the Urdu script here. Each line = one caption."></textarea>
+ <div class="row" style="margin-top:8px"><button id="btnAlign" class="pri">Auto-time captions</button><small id="lncount"></small></div>
+ <div id="bar" class="bar" style="display:none"><div id="barf"></div></div><div id="status"></div>
+</section></div>
+<div class="panel" data-tab="text" hidden><section class="box"><h3>Title</h3><input id="heading" type="text" class="ur">
+ <div class="sl"><label>Size</label><output for="sHead"></output><input id="sHead" type="range" min="40" max="220" value="100" data-unit="%"></div>
+ <div class="sl"><label>Up / down</label><output for="yHead"></output><input id="yHead" type="range" min="-500" max="500" value="0" data-unit=" px"></div>
+ <label>Alignment</label><select id="aHead" hidden><option value="left">Left</option><option value="center" selected>Centre</option><option value="right">Right</option></select><div class="seg" data-for="aHead"></div>
+ <div class="colrow"><label>Colour</label><input id="cHead" type="color" value="#5b2a86"></div>
+</section><section class="box"><h3>Captions</h3>
+ <div class="sl"><label>Size</label><output for="sCap"></output><input id="sCap" type="range" min="40" max="220" value="100" data-unit="%"></div>
+ <div class="sl"><label>Up / down</label><output for="yCap"></output><input id="yCap" type="range" min="-500" max="500" value="0" data-unit=" px"></div>
+ <label>Alignment</label><select id="aCap" hidden><option value="left">Left</option><option value="center" selected>Centre</option><option value="right">Right</option></select><div class="seg" data-for="aCap"></div>
+ <div class="colrow"><label>Colour</label><input id="cInk" type="color" value="#150f2a"></div>
+</section><section class="box"><h3>Footer name</h3><input id="credit" type="text" class="ur">
+ <div class="sl"><label>Size</label><output for="sCred"></output><input id="sCred" type="range" min="40" max="400" value="100" data-unit="%"></div>
+ <div class="sl"><label>Up / down</label><output for="yCred"></output><input id="yCred" type="range" min="-500" max="500" value="0" data-unit=" px"></div>
+ <div class="sl"><label>Strength</label><output for="oCred"></output><input id="oCred" type="range" min="10" max="100" value="50" data-unit="%"></div>
+ <label>Alignment</label><select id="aCred" hidden><option value="left">Left</option><option value="center" selected>Centre</option><option value="right">Right</option></select><div class="seg" data-for="aCred"></div>
+ <div class="colrow"><label>Colour</label><input id="cCred" type="color" value="#4a4066"></div>
+</section></div>
+<div class="panel" data-tab="colour" hidden>
+<section class="box"><h3>Background</h3><div class="colrow"><label>Colour</label><input id="cBg" type="color" value="#e5deef"></div>
+ <label>Ready-made looks</label><div class="row g"><button id="presetLilac">Lilac</button><button id="presetBeige">Beige</button></div></section>
+<section class="box"><h3>Colour single words</h3>
+ <div class="row"><input id="cPaint" type="color" value="#c0262d"><small style="flex:1">Pick a colour, then click words. Click again to undo.</small><button id="btnClearMarks">Clear</button></div>
+ <div id="paint"></div></section></div>
+</aside>
 <section id="stage">
  <canvas id="prev" width="1080" height="1920"></canvas>
- <div class="row n" style="margin-top:8px"><button id="btnPlay">&#9654; Play</button><button id="btnPlaySel">Play selected</button><small id="tcur">0.000 s</small></div>
+ <div class="row"><button id="btnPlay">&#9654; Play</button><button id="btnPlaySel">Play selected</button><small id="tcur">0.000 s</small></div>
+ <div id="auto" hidden></div>
  <audio id="aud" preload="auto"></audio>
- <div class="card" style="margin-top:8px"><h2>Colour words</h2>
-  <div class="row n" style="flex-wrap:wrap"><input id="cPaint" type="color" value="#c0262d"><small>pick a colour, then click words (click again to undo)</small><button id="btnClearMarks">Clear</button></div>
-  <div id="paint"></div></div>
 </section>
 <section id="right">
  <div id="summary"></div>
- <div class="card"><h2>Timeline <small>(drag a marker &middot; click to seek &middot; wheel = zoom)</small></h2>
-  <div id="wavewrap"><canvas id="wave" width="1200" height="150"></canvas></div>
-  <div class="note"><kbd>&larr;</kbd><kbd>&rarr;</kbd> nudge selected start 10 ms (<kbd>Shift</kbd> 50 ms, <kbd>Alt</kbd> 1 ms) &nbsp; <kbd>&uarr;</kbd><kbd>&darr;</kbd> select line &nbsp; <kbd>Space</kbd> play/pause &nbsp; <kbd>P</kbd> play from selected line &nbsp; <kbd>O</kbd> snap selected to nearest sound onset</div>
- </div>
+ <canvas id="wave" width="400" height="120"></canvas>
+ <details class="about"><summary>Timeline and keyboard help</summary>
+  <p>Drag a marker to move a caption, click to seek, mouse wheel to zoom.<br><kbd>&larr;</kbd><kbd>&rarr;</kbd> nudge 10 ms (<kbd>Shift</kbd> 50, <kbd>Alt</kbd> 1) &nbsp;<kbd>&uarr;</kbd><kbd>&darr;</kbd> select line &nbsp;<kbd>Space</kbd> play &nbsp;<kbd>P</kbd> play line &nbsp;<kbd>O</kbd> snap to sound</p></details>
  <div id="lines"></div>
 </section>
 </main>
@@ -376,9 +411,10 @@ const cfg=()=>({heading:$('heading').value,credit:$('credit').value,trim:Math.ma
   imgH:Math.max(100,num('imgH',599)),imgY:num('imgY',0),imgW:Math.max(100,num('imgW',860)),
   cropX:num('cropX',50)/100,cropY:num('cropY',37)/100,zoom:num('zoom',100)/100,
   sHead:num('sHead',100)/100,sCap:num('sCap',100)/100,sCred:num('sCred',100)/100,yHead:num('yHead',0),yCap:num('yCap',0),yCred:num('yCred',0),
+  aHead:$('aHead').value,aCap:$('aCap').value,aCred:$('aCred').value,oCred:num('oCred',50)/100,
   cBg:$('cBg').value,cHead:$('cHead').value,cInk:$('cInk').value,cCred:$('cCred').value});
 const fmt=t=>t.toFixed(3);
-function status(msg,cls){const e=$('status');e.textContent=msg;e.style.color=cls==='bad'?'#b32424':cls==='ok'?'#17683a':'';}
+function status(msg,cls){const e=$('status');e.textContent=msg;e.style.color=cls==='bad'?'var(--bad)':cls==='ok'?'var(--ok)':'';}
 function hex2rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 
 // ---------- embedded binary assets (base64 strings, see build.py) ----------
@@ -428,9 +464,10 @@ function setFont(x,em,color,bold,ws){ x.font=em+'px '+FONT;x.direction='rtl';try
 function put(x,text,px,py){x.fillText(text,px,py);if(x.lineWidth>0)x.strokeText(text,px,py)}
 // Coloured words: splitting the string would break Nastaleeq shaping, so the line is drawn whole and each painted run is
 // cut out as (text up to the run's end) minus (text before the run), both right-aligned on the same edge, then tinted.
-function textLayer(text,em,color,bold,ws,baseline,marks){
-  lctx.clearRect(0,0,layerC.width,layerC.height);lctx.save();setFont(lctx,em,color,bold,ws);lctx.textAlign='center';put(lctx,text,W/2,baseline);
-  if(marks){ const right=W/2+lctx.measureText(text).width/2,words=[...text.matchAll(/\S+/g)];
+function textLayer(text,em,color,bold,ws,baseline,marks,align,boxW){
+  lctx.clearRect(0,0,layerC.width,layerC.height);lctx.save();setFont(lctx,em,color,bold,ws);lctx.textAlign='center';
+  const tw=lctx.measureText(text).width,cx=align==='left'?(W-boxW+tw)/2:align==='right'?(W+boxW-tw)/2:W/2; put(lctx,text,cx,baseline); // left/right = the image's edges
+  if(marks){ const right=cx+tw/2,words=[...text.matchAll(/\S+/g)];
     for(let a=0;a<words.length;a++){ const col=marks[a]; if(!col)continue; let b=a; while(marks[b+1]===col&&b+1<words.length)b++;
       mctx.clearRect(0,0,maskC.width,maskC.height);mctx.save();setFont(mctx,em,col,bold,ws);mctx.textAlign='right';
       put(mctx,text.slice(0,words[b].index+words[b][0].length),right,baseline);
@@ -438,10 +475,10 @@ function textLayer(text,em,color,bold,ws,baseline,marks){
       mctx.restore(); lctx.globalCompositeOperation='source-atop';lctx.drawImage(maskC,0,0);lctx.globalCompositeOperation='source-over'; a=b } }
   lctx.restore()
 }
-function drawTextAt(ctx,text,em,color,bold,ws,baseline,alpha){
+function drawTextAt(ctx,text,em,color,bold,ws,baseline,alpha,align,boxW){
   text=(text||'').trim(); if(!text||alpha<=0)return; const asc=Math.round(em*1.7),h=Math.ceil(em*3);
   if(layerC.width!==W||layerC.height<h){layerC.width=maskC.width=W;layerC.height=maskC.height=h}
-  textLayer(text,em,color,bold,ws,asc,S.marks[text]); ctx.globalAlpha=Math.min(1,alpha); ctx.drawImage(layerC,0,Math.round(baseline-asc)); ctx.globalAlpha=1
+  textLayer(text,em,color,bold,ws,asc,S.marks[text],align,boxW); ctx.globalAlpha=Math.min(1,alpha); ctx.drawImage(layerC,0,Math.round(baseline-asc)); ctx.globalAlpha=1
 }
 // heading sits above the image (a bigger one is lifted so it does not run into it), caption below it, credit at the bottom
 function layout(c){return {headBase:c.imgY-165+LAY.asc*LAY.headEm-LAY.desc*LAY.headEm*Math.max(0,c.sHead-1)+c.yHead,
@@ -460,11 +497,11 @@ function drawFrame(ctx,tV,opt){ // tV = video time in seconds
   ctx.drawImage(staticC,0,0);
   let ha=1,ca=1;
   if(opt.fades){const hs=Math.max(0,0.4-c.trim),cs=Math.max(0,0.8-c.trim);
-    ha=Math.max(0,Math.min(1,(tV-hs)/0.9,(D-1.2-tV)/0.9));ca=Math.max(0,Math.min(1,(tV-cs)/0.9,(D-1.2-tV)/0.9))*0.5}
-  else ca=0.5;
-  drawTextAt(ctx,c.heading,LAY.headEm*c.sHead,c.cHead,LAY.headBold*c.sHead,LAY.headWS*c.sHead,lay.headBase,ha);
-  drawTextAt(ctx,c.credit,LAY.credEm*c.sCred,c.cCred,0,LAY.credWS*c.sCred,lay.credBase,ca);
-  const cap=(t,a)=>drawTextAt(ctx,t,LAY.capEm*c.sCap,c.cInk,LAY.capBold*c.sCap,LAY.capWS*c.sCap,lay.capBase,a);
+    ha=Math.max(0,Math.min(1,(tV-hs)/0.9,(D-1.2-tV)/0.9));ca=Math.max(0,Math.min(1,(tV-cs)/0.9,(D-1.2-tV)/0.9))*c.oCred}
+  else ca=c.oCred;
+  drawTextAt(ctx,c.heading,LAY.headEm*c.sHead,c.cHead,LAY.headBold*c.sHead,LAY.headWS*c.sHead,lay.headBase,ha,c.aHead,c.imgW);
+  drawTextAt(ctx,c.credit,LAY.credEm*c.sCred,c.cCred,0,LAY.credWS*c.sCred,lay.credBase,ca,c.aCred,c.imgW);
+  const cap=(t,a)=>drawTextAt(ctx,t,LAY.capEm*c.sCap,c.cInk,LAY.capBold*c.sCap,LAY.capWS*c.sCap,lay.capBase,a,c.aCap,c.imgW);
   if(!opt.fades&&S.lines.some(l=>l.start==null)){ if(S.lines[S.sel])cap(S.lines[S.sel].text,1) } // not timed yet: preview the selected line
   else { const ct=CT||captionTimes();
     for(let i=0;i<S.lines.length;i++){ if(tA>=ct.show[i]&&tA<ct.hide[i]){ cap(S.lines[i].text,Math.min(1,(tA-ct.show[i])/LAY.fadeCap)); break } } }
@@ -495,14 +532,14 @@ async function toMono16k(buf){
   const r=await o.startRendering(); return r.getChannelData(0).slice()
 }
 async function loadAudio(file){
-  status('Decoding audio...'); S.audio=null; S.emis=null; S.aligned=false; S.lines.forEach(l=>{l.start=null;l.end=null;l.manual=false;l.anch=false;l.conf=null;l.q=null});
+  $('audioName').textContent=file.name; status('Decoding audio...'); S.audio=null; S.emis=null; S.aligned=false; S.lines.forEach(l=>{l.start=null;l.end=null;l.manual=false;l.anch=false;l.conf=null;l.q=null});
   const buf=await decodeFile(file); S.buf=buf; S.x16=await toMono16k(buf);
   S.audio={name:file.name,size:file.size,dur:buf.duration,key:file.name+'|'+file.size+'|'+buf.length};
   const a=$('aud'); if(a.dataset.url)URL.revokeObjectURL(a.dataset.url); a.dataset.url=URL.createObjectURL(file); a.src=a.dataset.url;
   S.an=null; S.t0=0; S.t1=Math.min(8,buf.duration); status('Audio ready: '+buf.duration.toFixed(2)+' s'); updateButtons(); invalidate(); renderAll();
 }
 async function loadImage(file){
-  const bm=await createImageBitmap(file); S.img=bm; const c=cfg();
+  const bm=await createImageBitmap(file); S.img=bm; const c=cfg(); $('imgName').textContent=file.name; showPalettes();
   // box height: follow the chosen ratio; in 'free' keep it unless the whole image is shorter than the box
   if($('ratio').value==='free'){ const natural=Math.round(c.imgW*bm.height/bm.width); if(natural<c.imgH)$('imgH').value=natural } else applyRatio();
   invalidate(true); updateButtons()
@@ -521,7 +558,7 @@ function syncLinesFromScript(){
 }
 function measureAll(){
   S.lines.forEach(l=>{l.width=S.fontOK?measureLine(l.text):0});
-  const over=S.lines.filter(l=>l.width>maxLineW()).length; $('lncount').textContent=S.lines.length+' lines'+(over?' - '+over+' too wide!':''); $('lncount').style.color=over?'#b32424':'';
+  const over=S.lines.filter(l=>l.width>maxLineW()).length; $('lncount').textContent=S.lines.length+' lines'+(over?' - '+over+' too wide!':''); $('lncount').style.color=over?'var(--bad)':'';
 }
 function lineStatus(i){
   const l=S.lines[i],r=[];let lvl=0;
@@ -541,10 +578,10 @@ function lineStatus(i){
   return {lvl,badge,cls,msgs:r.length?r:[l.anch?'Starts right after a pause (onset measured from the audio).':'Mid-speech boundary (no pause) - normally within ~0.05 s.']}
 }
 function renderLines(){
-  const box=$('lines'); box.innerHTML='';
+  const box=$('lines'); box.innerHTML=S.lines.length?'':'<div class="empty">Add your files, then paste the script in the Script tab. Captions appear here.</div>';
   S.lines.forEach((l,i)=>{ const st=lineStatus(i); const d=document.createElement('div'); d.className='ln'+(i===S.sel?' sel':'')+(l.manual?' man':''); d.dataset.i=i;
     d.innerHTML='<div class="n">'+(i+1)+'</div><div class="tm"><button data-a="m" title="-10 ms (Shift -50)">-</button><input value="'+(l.start==null?'':fmt(l.start))+'" data-a="t"><button data-a="p" title="+10 ms (Shift +50)">+</button></div><div class="bd '+st.cls+'">'+st.badge+'</div><div class="tx"></div>';
-    const tx=d.querySelector('.tx'); tx.textContent=l.text; const sm=document.createElement('small'); sm.textContent=st.msgs.join(' '); sm.style.color=st.lvl>=2?'#b32424':st.lvl===1?'#8a5600':'#777'; tx.appendChild(sm);
+    const tx=d.querySelector('.tx'); tx.textContent=l.text; const sm=document.createElement('small'); sm.textContent=st.msgs.join(' '); sm.className='l'+Math.min(2,st.lvl); tx.appendChild(sm);
     box.appendChild(d)});
   summary();
 }
@@ -559,7 +596,7 @@ function renderAll(){ renderLines(); renderPaint(); invalidate() }
 // ---------- colour words ----------
 function renderPaint(){
   const box=$('paint');box.innerHTML='';
-  [['Heading',$('heading').value],['Caption (selected line)',S.lines[S.sel]?S.lines[S.sel].text:''],['Credit',$('credit').value]].forEach(([name,t])=>{
+  [['Title',$('heading').value],['Caption (selected line)',S.lines[S.sel]?S.lines[S.sel].text:''],['Footer name',$('credit').value]].forEach(([name,t])=>{
     t=t.trim(); if(!t)return; const lb=document.createElement('label');lb.textContent=name; const d=document.createElement('div');d.className='words';
     (t.match(/\S+/g)||[]).forEach((w,i)=>{const b=document.createElement('button');b.textContent=w;const col=(S.marks[t]||{})[i];if(col){b.style.color=col;b.style.borderColor=col}
       b.onclick=()=>{const m=S.marks[t]||(S.marks[t]={});if(m[i]===$('cPaint').value)delete m[i];else m[i]=$('cPaint').value;if(!Object.keys(m).length)delete S.marks[t];save();renderPaint();invalidate()};d.appendChild(b)});
@@ -586,22 +623,23 @@ $('lines').addEventListener('focusin',e=>{const row=e.target.closest('.ln');if(r
 // ---------- waveform / timeline ----------
 const wave=$('wave'),wctx=wave.getContext('2d');
 function drawWave(){
-  const w=wave.width,h=wave.height;wctx.clearRect(0,0,w,h); wctx.fillStyle='#fbfaff';wctx.fillRect(0,0,w,h);
-  if(!S.x16){wctx.fillStyle='#999';wctx.font='14px system-ui';wctx.fillText('Load a voiceover to see the waveform',14,h/2);return}
+  if(wave.clientWidth&&wave.width!==wave.clientWidth)wave.width=wave.clientWidth;
+  const w=wave.width,h=wave.height;wctx.clearRect(0,0,w,h); wctx.fillStyle='#12101a';wctx.fillRect(0,0,w,h);
+  if(!S.x16){wctx.fillStyle='#9a95b0';wctx.font='14px system-ui';wctx.fillText('Add a voiceover to see the waveform',14,h/2);return}
   const t0=S.t0,t1=S.t1,span=t1-t0,sr=16000,x=S.x16,mid=h/2+6,amp=(h-30)/2;
   const X=t=>(t-t0)/span*w;
-  if(S.an){wctx.fillStyle='#ece9f5';for(const p of S.an.pauses){if(p.e<t0||p.s>t1)continue;wctx.fillRect(X(Math.max(p.s,t0)),0,X(Math.min(p.e,t1))-X(Math.max(p.s,t0)),h)}}
+  if(S.an){wctx.fillStyle='#1f1b2c';for(const p of S.an.pauses){if(p.e<t0||p.s>t1)continue;wctx.fillRect(X(Math.max(p.s,t0)),0,X(Math.min(p.e,t1))-X(Math.max(p.s,t0)),h)}}
   wctx.fillStyle='#7d6fb0';const spp=span*sr/w;
   for(let px=0;px<w;px++){const a=Math.floor((t0+px/w*span)*sr),b=Math.min(x.length,Math.max(a+1,Math.floor(a+spp)));let mn=0,mx=0;for(let k=a;k<b;k+=Math.max(1,(spp/8)|0)){const v=x[k];if(v<mn)mn=v;if(v>mx)mx=v}
     wctx.fillRect(px,mid-mx*amp,1,Math.max(1,(mx-mn)*amp))}
   // ticks
-  wctx.fillStyle='#666';wctx.font='11px system-ui';const step=span>20?5:span>8?2:span>3?1:0.5;
+  wctx.fillStyle='#9a95b0';wctx.font='11px system-ui';const step=span>20?5:span>8?2:span>3?1:0.5;
   for(let t=Math.ceil(t0/step)*step;t<t1;t+=step){const px=X(t);wctx.fillRect(px,h-12,1,12);wctx.fillText(t.toFixed(step<1?1:0)+'s',px+3,h-2)}
   // markers
   S.lines.forEach((l,i)=>{ if(l.start==null||l.start<t0-0.01||l.start>t1+0.01)return; const px=X(l.start),st=lineStatus(i);
     wctx.strokeStyle=st.lvl>=2?'#cf3a3a':st.lvl===1?'#d98a0b':'#2e9e5b';wctx.lineWidth=i===S.sel?3:1.5;wctx.beginPath();wctx.moveTo(px,14);wctx.lineTo(px,h-12);wctx.stroke();
     wctx.fillStyle=wctx.strokeStyle;wctx.fillRect(px,0,18+(i>=9?6:0),14);wctx.fillStyle='#fff';wctx.font='bold 11px system-ui';wctx.fillText(String(i+1),px+3,11)});
-  const ph=$('aud').currentTime; if(ph>=t0&&ph<=t1){wctx.strokeStyle='#111';wctx.lineWidth=1;wctx.beginPath();wctx.moveTo(X(ph),0);wctx.lineTo(X(ph),h);wctx.stroke()}
+  const ph=$('aud').currentTime; if(ph>=t0&&ph<=t1){wctx.strokeStyle='#fff';wctx.lineWidth=1;wctx.beginPath();wctx.moveTo(X(ph),0);wctx.lineTo(X(ph),h);wctx.stroke()}
   // follow playhead
   if(!$('aud').paused&&(ph>t1-0.4||ph<t0)){const w2=t1-t0;S.t0=Math.max(0,ph-0.5);S.t1=S.t0+w2}
 }
@@ -620,7 +658,7 @@ function snapOnset(i){ const l=S.lines[i]; if(!S.an||l.start==null)return; let b
   if(best!==null){setStart(i,best,true)} else status('No sound onset within 0.3 s of this line start.') }
 document.addEventListener('keydown',e=>{
   if(e.target&&['TEXTAREA','SELECT'].includes(e.target.tagName))return;
-  if(e.target&&e.target.tagName==='INPUT'&&e.target.dataset.a!=='t'&&e.target.type!=='range'&&e.target.type!=='file')return;
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.dataset.a!=='t'&&e.target.type!=='file')return;
   if(e.target&&e.target.tagName==='INPUT'&&e.target.dataset.a==='t'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
   const l=S.lines[S.sel];
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ if(!l||l.start==null)return; e.preventDefault(); const st=e.altKey?0.001:e.shiftKey?0.05:0.01; setStart(S.sel,l.start+(e.key==='ArrowLeft'?-st:st),true); $('aud').currentTime=Math.max(0,l.start-0.02);invalidate() }
@@ -746,11 +784,11 @@ function updateButtons(){ $('btnExport').disabled=!(S.audio&&S.lines.length&&S.l
 // ---------- inputs ----------
 $('audioFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadAudio(f)}catch(err){status('Could not decode this audio file: '+err.message,'bad')}}};
 $('imgFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadImage(f)}catch(err){status('Could not open this image: '+err.message,'bad')}}};
-const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
+const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','aHead','aCap','aCred','oCred','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
 const STORE='captionStudio';
 function save(){ try{localStorage.setItem(STORE,JSON.stringify({v:Object.fromEntries(SAVED.map(i=>[i,$(i).value])),marks:S.marks}))}catch(e){} }
 function restore(){ try{const d=JSON.parse(localStorage.getItem(STORE));if(!d)return;SAVED.forEach(i=>{if(d.v[i]!=null)$(i).value=d.v[i]});S.marks=d.marks||{}}catch(e){} }
-function showValues(){ document.querySelectorAll('output[for]').forEach(o=>{const i=$(o.htmlFor);o.textContent=i.value+(i.dataset.unit||'')}) }
+function showValues(){ syncSegs(); document.querySelectorAll('output[for]').forEach(o=>{const i=$(o.htmlFor);o.textContent=i.value+(i.dataset.unit||'')}) }
 function applyRatio(){ const r=$('ratio').value; if(r==='free')return; let k; if(r==='orig'){if(!S.img)return;k=S.img.width/S.img.height}else{const [a,b]=r.split(':');k=a/b}
   $('imgH').value=Math.round(num('imgW',860)/k) }
 function applyFormat(){ const f=FORMATS[$('format').value]||FORMATS['9x16']; W=f.w;H=f.h; prev.width=staticC.width=W;prev.height=staticC.height=H; S.bgKey='';
@@ -767,8 +805,45 @@ $('btnReset').onclick=()=>{try{localStorage.removeItem(STORE)}catch(e){} locatio
 let scriptTimer=null;
 $('script').addEventListener('input',()=>{ clearTimeout(scriptTimer); scriptTimer=setTimeout(()=>{syncLinesFromScript();renderAll();updateButtons()},250) });
 function applyTheme(n){const t=THEMES[n];$('cBg').value=t.bg;$('cHead').value=t.head;$('cInk').value=t.ink;$('cCred').value=t.cred;
-  if($('format').value==='9x16'){$('ratio').value='free';$('imgW').value=860;$('imgH').value=t.imgH;$('imgY').value=t.imgY} invalidate(true);save()}
+  if($('format').value==='9x16'){$('ratio').value='free';$('imgW').value=860;$('imgH').value=t.imgH;$('imgY').value=t.imgY} invalidate(true);showValues();save()}
 $('presetLilac').onclick=()=>applyTheme('lilac');$('presetBeige').onclick=()=>applyTheme('beige');
+
+// ---------- tabs + button groups (the hidden <select> stays the source of truth) ----------
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.panel').forEach(p=>p.hidden=p.dataset.tab!==b.dataset.go)});
+document.querySelectorAll('.seg').forEach(g=>{const sel=$(g.dataset.for);[...sel.options].forEach(o=>{const b=document.createElement('button');b.textContent=o.text;b.dataset.v=o.value;
+  b.onclick=()=>{sel.value=o.value;sel.dispatchEvent(new Event('input'))};g.appendChild(b)})});
+function syncSegs(){document.querySelectorAll('.seg').forEach(g=>{const v=$(g.dataset.for).value;[...g.children].forEach(b=>b.classList.toggle('on',b.dataset.v===v))})}
+
+// ---------- auto colour: palettes built from the picture, text forced to readable contrast ----------
+function hsl(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+const lum=c=>{const [r,g,b]=hex2rgb(c).map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*r+0.7152*g+0.0722*b};
+const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)};
+function readable(h,s,l,bg,min){const up=lum(bg)<0.18;let c=hsl(h,s,l);while(contrast(c,bg)<min&&l>0&&l<1){l=Math.max(0,Math.min(1,l+(up?0.02:-0.02)));c=hsl(h,s,l)}return c}
+function imageHues(img){ // the two strongest hues in the picture, weighted by how colourful the pixels are
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.drawImage(img,0,0,64,64);const d=x.getImageData(0,0,64,64).data;
+  const bins=Array.from({length:24},()=>({w:0,x:0,y:0,s:0}));let sat=0,n=0;
+  for(let i=0;i<d.length;i+=4){ if(d[i+3]<128)continue; const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),ch=mx-mn,l=(mx+mn)/2; n++; if(ch<0.04)continue;
+    const h=60*(mx===r?((g-b)/ch+6)%6:mx===g?(b-r)/ch+2:(r-g)/ch+4),s=ch/(1-Math.abs(2*l-1)||1),w=ch,k=bins[(h/15|0)%24]; sat+=ch;
+    k.w+=w;k.x+=w*Math.cos(h*Math.PI/180);k.y+=w*Math.sin(h*Math.PI/180);k.s+=w*Math.min(1,s) }
+  const hue=k=>(Math.atan2(k.y,k.x)*180/Math.PI+360)%360,top=[...bins].sort((a,b)=>b.w-a.w),a=top[0];
+  if(!a.w)return {h1:35,h2:35,s:0.06}; // black and white picture
+  const h1=hue(a),far=top.find(k=>k.w>a.w*0.08&&Math.abs(((hue(k)-h1+540)%360)-180)>45);
+  return {h1,h2:far?hue(far):(h1+35)%360,s:sat/n<0.05?0.12:Math.max(0.3,Math.min(0.75,a.s/a.w))} }
+function palettes(img){ const {h1,h2,s}=imageHues(img);
+  const make=(name,bg,hh,hl,il,is,cl)=>({name,bg,head:readable(hh,s,hl,bg,4.5),ink:readable(h1,s*is,il,bg,7),cred:readable(h1,s*0.5,cl,bg,4.5)});
+  return [make('Soft',hsl(h1,s*0.6,0.91),h1,0.34,0.11,0.8,0.34),
+          make('Tinted',hsl(h1,s*0.75,0.8),h2,0.28,0.1,0.9,0.26),
+          make('Deep',hsl(h1,s*0.8,0.2),h2,0.76,0.95,0.35,0.76),
+          make('Night',hsl(h1,s*0.5,0.07),h1,0.74,0.93,0.25,0.68)] }
+function showPalettes(){
+  const box=$('auto');box.innerHTML='<small>Colours from your image:</small>';box.hidden=false;
+  const before=['cBg','cHead','cInk','cCred'].map(i=>$(i).value);
+  const apply=(v,el)=>{['cBg','cHead','cInk','cCred'].forEach((id,i)=>$(id).value=v[i]);box.querySelectorAll('.pal').forEach(b=>b.classList.toggle('on',b===el));invalidate(true);save()};
+  const add=(name,v)=>{const b=document.createElement('button');b.className='pal';b.style.background=v[0];
+    b.innerHTML='<b style="color:'+v[1]+'">Aa</b><i style="color:'+v[2]+'">'+name+'</i>';b.onclick=()=>apply(v,b);box.appendChild(b)};
+  palettes(S.img).forEach(p=>add(p.name,[p.bg,p.head,p.ink,p.cred])); add('Previous',before);
+}
 
 // drag & drop anywhere: audio / image / .txt script
 addEventListener('dragover',e=>e.preventDefault());

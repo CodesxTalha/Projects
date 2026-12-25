@@ -2,110 +2,145 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Caption Studio</title>
 <style>
-:root{--bg:#f3f1f7;--ink:#1d1a2b;--mut:#6b6880;--line:#dcd8e8;--acc:#5b2a86;--ok:#2e9e5b;--chk:#d98a0b;--bad:#cf3a3a;--card:#fff}
+:root{--bg:#0e0d14;--panel:#17151f;--box:#1e1b29;--field:#12101a;--line:#2e2a3d;--ink:#eeecf6;--mut:#9a95b0;--acc:#8b5cf6;--acc2:#a78bfa;--ok:#4ade80;--chk:#fbbf24;--bad:#f87171}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.35 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:10px 16px;background:#2a1f3d;color:#fff;display:flex;gap:12px;align-items:baseline}
-header h1{font-size:17px;margin:0;font-weight:600}header span{opacity:.7;font-size:12px}
-main{display:grid;grid-template-columns:330px 360px 1fr;gap:12px;padding:12px;align-items:start}
-@media(max-width:1250px){main{grid-template-columns:330px 1fr}}
-body.wide main{grid-template-columns:330px 520px 1fr}
-@media(max-width:1350px){body.wide main{grid-template-columns:330px 1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
-.card h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
-label{display:block;font-size:12px;color:var(--mut);margin:6px 0 2px}
-input[type=text],input[type=number],textarea,select{width:100%;font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
-textarea{height:210px;direction:rtl;font-family:'JNstudio',serif;font-size:20px;line-height:1.9;resize:vertical}
-input[type=color]{width:44px;height:26px;padding:0;border:1px solid var(--line);border-radius:5px;background:none}
-.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
-.row.n>*{flex:none}
-button{font:inherit;padding:6px 11px;border-radius:7px;border:1px solid #b9b3cf;background:#f1eef9;cursor:pointer;color:var(--ink)}
-button:hover{background:#e6e1f5}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.pri:hover{background:#4a2070}
-button:disabled{opacity:.45;cursor:default}
-small,.hint{color:var(--mut);font-size:12px}
-#stage{min-width:0}
-input[type=range]{width:100%}output{color:var(--ink)}
-.words{display:flex;flex-wrap:wrap;gap:4px;direction:rtl}.words button{font:19px/1.8 'JNstudio',serif;padding:0 8px;background:#fff}
-#prev{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px;background:#ddd}
-#bar{height:8px;background:#e3dff0;border-radius:4px;overflow:hidden;margin:6px 0}#barf{height:100%;width:0;background:var(--acc);transition:width .15s}
-#status{font-size:12px;min-height:18px;color:var(--mut)}
-#wavewrap{position:relative}#wave{width:100%;height:150px;display:block;background:#fbfaff;border:1px solid var(--line);border-radius:6px;cursor:crosshair}
-#lines{border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.ln{display:grid;grid-template-columns:34px 112px 78px 1fr;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid #eee;background:#fff}
-.ln:last-child{border-bottom:0}.ln.sel{background:#efe9fb;outline:2px solid var(--acc);outline-offset:-2px}
-.ln .n{color:var(--mut);font-size:12px}
-.ln .tm{display:flex;gap:2px}.ln .tm input{width:72px;padding:3px 4px;font-variant-numeric:tabular-nums}
-.ln .tm button{padding:1px 6px}
-.ln .tx{direction:rtl;font:21px/1.7 'JNstudio',serif;text-align:right}
-.ln .tx small{display:block;direction:ltr;text-align:left;font:11px/1.3 system-ui}
-.ln .bd{font-size:11px;font-weight:600;text-align:center;border-radius:10px;padding:2px 4px;white-space:nowrap}
-.bd.ok{background:#dff3e6;color:#17683a}.bd.chk{background:#fdebc9;color:#8a5600}.bd.bad{background:#fbd9d9;color:#9b1c1c}.bd.na{background:#eee;color:#666}
-.ln.man .tm input{border-color:var(--acc);background:#f4efff}
-#summary{padding:8px 10px;border-radius:8px;margin-bottom:8px;font-size:13px;display:none}
-#summary.ok{display:block;background:#e3f5ea;color:#17683a}#summary.chk{display:block;background:#fff1d6;color:#7a4b00}#summary.bad{display:block;background:#fde2e2;color:#8b1717}
-kbd{background:#eee;border:1px solid #ccc;border-radius:3px;padding:0 4px;font-size:11px}
-a.dl{display:inline-block;margin-top:6px;font-weight:600}
-.note{font-size:11px;color:var(--mut);margin-top:6px}
-@media(max-width:760px){main,body.wide main{grid-template-columns:minmax(0,1fr)}}
+html,body{height:100%}
+body{margin:0;font:13px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);color-scheme:dark;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
+header h1::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--acc2),#f472b6);margin-right:8px}
+header .sp{flex:1}
+#exportbox{display:flex;align-items:center;gap:10px}
+#status2{font-size:12px;color:var(--mut);max-width:420px}#status2 a{color:var(--acc2)}
+#bar2{width:120px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:360px minmax(0,1fr) 420px}
+#left,#right{min-height:0;overflow:auto;background:var(--panel)}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line);padding:12px}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:4px;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 0}
+nav button.on{background:var(--box);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.panel{padding:12px}
+.box{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+h3{margin:0 0 10px;font-size:13px;font-weight:650}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+input[type=text],input[type=number],textarea,select{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,.drop:focus-within{outline:2px solid var(--acc2);outline-offset:1px}
+textarea{height:300px;direction:rtl;font:20px/2 'JNstudio',serif;resize:vertical}
+input.ur{font:20px/1.8 'JNstudio',serif;direction:rtl}
+input[type=color]{width:42px;height:28px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--field);cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#2a2638;color:var(--ink);cursor:pointer}
+button:hover{background:#353048}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button.pri:hover{background:#7c4dee}
+button:disabled{opacity:.4;cursor:default}
+.sl{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:10px}.sl label{margin:0 0 4px}.sl output{font-size:12px;font-variant-numeric:tabular-nums}.sl input{grid-column:1/-1}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:5px 8px;white-space:nowrap}
+.seg[data-for=ratio]{display:grid;grid-template-columns:repeat(4,1fr)}
+.seg button.on{background:var(--acc);color:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row.g>*{flex:1;min-width:0}
+.colrow{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.colrow label{margin:0}
+.drop{display:block;margin:0 0 8px;padding:14px;border:1.5px dashed #453f5c;border-radius:10px;cursor:pointer;text-align:center;position:relative;color:var(--ink)}
+.drop:hover{border-color:var(--acc2);background:#221e30}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{display:block;font-size:13px}.drop span{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint,.note,small{color:var(--mut);font-size:12px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar>div{height:100%;width:0;background:var(--acc);transition:width .15s}
+#bar{margin:8px 0}#status{margin-top:6px;font-size:12px;min-height:18px;color:var(--mut)}
+#stage{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;background:radial-gradient(circle at 50% 35%,#1b1826,var(--bg) 70%)}
+#prev{display:block;max-width:100%;max-height:calc(100vh - 260px);min-height:220px;object-fit:contain;border-radius:10px;box-shadow:0 18px 50px #0009}
+body.wide #prev{width:100%;min-height:0}
+#auto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.pal{display:flex;flex-direction:column;align-items:center;justify-content:center;width:74px;height:50px;padding:0;border-radius:10px;border:2px solid transparent;line-height:1.15}
+.pal b{font-size:17px}.pal i{font-style:normal;font-size:10px}.pal.on{border-color:var(--acc2)}.pal:hover{filter:brightness(1.08)}
+.words{display:flex;flex-wrap:wrap;gap:4px;direction:rtl}.words button{font:19px/1.8 'JNstudio',serif;padding:0 9px;background:#f4f2fa;color:#1d1a2b;border:2px solid transparent}.words button:hover{background:#fff}
+#wave{width:100%;height:120px;display:block;border:1px solid var(--line);border-radius:10px;cursor:crosshair;touch-action:none}
+kbd{background:var(--box);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px}
+details summary{cursor:pointer}.about{color:var(--mut);font-size:12px;margin:4px 0}.about a{color:var(--acc2)}
+#summary{padding:9px 11px;border-radius:10px;margin-bottom:10px;display:none}
+#summary.ok{display:block;background:#10301f;color:var(--ok)}#summary.chk{display:block;background:#33280c;color:var(--chk)}#summary.bad{display:block;background:#361618;color:var(--bad)}
+#lines{margin-top:10px}
+.empty{border:1.5px dashed var(--line);border-radius:10px;padding:20px;text-align:center;color:var(--mut)}
+.ln{display:grid;grid-template-columns:24px auto 1fr;gap:4px 8px;align-items:center;padding:8px;margin-bottom:6px;border:1px solid var(--line);border-radius:10px;background:var(--box)}
+.ln.sel{border-color:var(--acc);background:#262038}
+.ln .n{color:var(--mut)}
+.ln .tm{display:flex;gap:2px}.ln .tm input{width:76px;padding:3px 6px;font-variant-numeric:tabular-nums}.ln .tm button{padding:1px 8px}
+.ln .bd{justify-self:end;font-size:11px;font-weight:600;border-radius:10px;padding:2px 8px}
+.bd.ok{background:#10301f;color:var(--ok)}.bd.chk{background:#33280c;color:var(--chk)}.bd.bad{background:#361618;color:var(--bad)}.bd.na{background:#2a2638;color:var(--mut)}
+.ln .tx{grid-column:1/-1;direction:rtl;font:21px/1.9 'JNstudio',serif;text-align:right}
+.ln .tx small{display:block;direction:ltr;text-align:left;font:11px/1.35 system-ui}
+.tx small.l2{color:var(--bad)}.tx small.l1{color:var(--chk)}
+.ln.man .tm input{border-color:var(--acc)}
+@media(max-width:1150px){main{grid-template-columns:340px minmax(0,1fr)}#right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);overflow:visible}body{height:auto}#left,#stage{max-height:calc(100vh - 54px)}}
+@media(max-width:760px){header{flex-wrap:wrap}main{grid-template-columns:minmax(0,1fr)}#stage{order:-1;max-height:none;overflow:visible}#left{border-right:0;max-height:none;overflow:visible}#prev{max-height:65vh}}
 </style></head>
 <body>
-<header><h1>Caption Studio</h1><span>voiceover + image + script &rarr; auto-timed captions &rarr; MP4 &nbsp;|&nbsp; works offline, nothing leaves this computer &nbsp;|&nbsp; you can also drag &amp; drop the audio, image or a .txt script onto the page</span></header>
+<header><h1>Caption Studio</h1><button id="btnReset" title="Forget saved settings and colours">Reset</button><span class="sp"></span>
+ <div id="exportbox"><div id="status2"></div><div id="bar2" class="bar" style="display:none"><div id="barf2"></div></div><button id="btnExport" class="pri" disabled>Export MP4</button></div></header>
 <main>
-<section id="left">
- <div class="card"><h2>1. Files</h2>
-  <label>Voiceover audio (WAV / MP3 / M4A)</label><input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac">
-  <label>Image</label><input id="imgFile" type="file" accept="image/*">
-  <label>Video ratio</label><select id="format"><option value="9x16">9:16 - Reels / Shorts / TikTok</option><option value="4x5">4:5 - Instagram post</option><option value="1x1">1:1 - Square</option><option value="16x9">16:9 - YouTube</option></select>
-  <label>Image ratio</label><select id="ratio"><option value="free">Free (set height)</option><option value="orig">Original (whole image)</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option></select>
-  <div class="row"><div><label>Width (px)</label><input id="imgW" type="number" value="860" min="100" max="1920" step="10"></div>
-   <div><label>Height (px)</label><input id="imgH" type="number" value="599" min="100" max="1920" step="10"></div>
-   <div><label>Top Y (px)</label><input id="imgY" type="number" value="570" min="0" max="1800" step="10"></div></div>
-  <label>Zoom <output for="zoom"></output></label><input id="zoom" type="range" min="100" max="300" value="100" data-unit="%">
-  <label>Crop left / right <output for="cropX"></output></label><input id="cropX" type="range" min="0" max="100" value="50" data-unit="%">
-  <label>Crop up / down <output for="cropY"></output></label><input id="cropY" type="range" min="0" max="100" value="37" data-unit="%">
- </div>
- <div class="card"><h2>2. Script &mdash; one caption per line</h2>
-  <textarea id="script" spellcheck="false" placeholder="Paste the Urdu script here. Each line = one caption. Lines are never re-cut."></textarea>
-  <div class="row n" style="margin-top:6px"><button id="btnAlign" class="pri">Auto-time captions</button><small id="lncount"></small></div>
-  <div id="bar" style="display:none"><div id="barf"></div></div><div id="status"></div>
- </div>
- <div class="card"><h2>3. Text &amp; look</h2>
-  <label>Heading</label><input id="heading" type="text" dir="rtl" style="font:20px 'JNstudio',serif">
-  <label>Credit line (bottom)</label><input id="credit" type="text" dir="rtl" style="font:20px 'JNstudio',serif">
-  <div class="row"><div><label>Heading size <output for="sHead"></output></label><input id="sHead" type="range" min="40" max="220" value="100" data-unit="%"></div><div><label>move up / down <output for="yHead"></output></label><input id="yHead" type="range" min="-500" max="500" value="0" data-unit=" px"></div></div>
-  <div class="row"><div><label>Caption size <output for="sCap"></output></label><input id="sCap" type="range" min="40" max="220" value="100" data-unit="%"></div><div><label>move up / down <output for="yCap"></output></label><input id="yCap" type="range" min="-500" max="500" value="0" data-unit=" px"></div></div>
-  <div class="row"><div><label>Credit size <output for="sCred"></output></label><input id="sCred" type="range" min="40" max="300" value="100" data-unit="%"></div><div><label>move up / down <output for="yCred"></output></label><input id="yCred" type="range" min="-500" max="500" value="0" data-unit=" px"></div></div>
-  <div class="row n" style="margin-top:8px;gap:14px;flex-wrap:wrap">
-   <span><label>Background</label><input id="cBg" type="color" value="#e5deef"></span>
-   <span><label>Heading</label><input id="cHead" type="color" value="#5b2a86"></span>
-   <span><label>Caption ink</label><input id="cInk" type="color" value="#150f2a"></span>
-   <span><label>Credit</label><input id="cCred" type="color" value="#4a4066"></span></div>
-  <div class="row n" style="margin-top:8px"><button id="presetLilac">Lilac (video 2)</button><button id="presetBeige">Beige (video 1)</button><button id="btnReset" title="Forget saved settings and colours">Reset all</button></div>
-  <div class="row" style="margin-top:6px"><div><label>Start trim (s)</label><input id="trim" type="number" value="0.8" step="0.05" min="0"></div>
-   <div><label>Video quality</label><select id="vq"><option value="20000000" selected>Clean (20 Mbps, ~25 MB)</option><option value="8000000">Smaller (8 Mbps, ~13 MB, fades can look blocky)</option></select></div></div>
- </div>
- <div class="card"><h2>4. Export</h2>
-  <button id="btnExport" class="pri" disabled>Export MP4 (1080&times;1920)</button>
-  <div id="bar2" style="height:8px;background:#e3dff0;border-radius:4px;overflow:hidden;margin:8px 0;display:none"><div id="barf2" style="height:100%;width:0;background:var(--acc)"></div></div>
-  <div id="status2" class="hint"></div>
- </div>
-<details class="card" style="font-size:12px;color:var(--mut)"><summary style="cursor:pointer">About &amp; licences</summary>
- <p>Everything runs inside this one file, offline. Timing = CavaAlign v1 speech model (int8, AGPL-3.0, cava-reader) run with onnxruntime-web (MIT) + a CTC aligner written for Urdu text. MP4 = browser H.264 encoder + Mediabunny (MPL-2.0); AAC audio via the browser, or @mediabunny/aac-encoder (MPL-2.0, FFmpeg libavcodec LGPL-2.1) when the browser has none. Font: Jameel Noori Nastaleeq (subset). Source and licence notes: <a href="https://github.com/CodesxTalha/Projects/tree/main/caption-studio-src">github.com/CodesxTalha/Projects</a>.</p></details>
+<aside id="left">
+<nav><button data-go="media" class="on">Media</button><button data-go="script">Script</button><button data-go="text">Text</button><button data-go="colour">Colour</button></nav>
+<div class="panel" data-tab="media">
+<section class="box"><h3>Files</h3>
+ <label class="drop"><b>Voiceover</b><span id="audioName">Click or drop a WAV / MP3 / M4A</span><input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac"></label>
+ <label class="drop"><b>Image</b><span id="imgName">Click or drop a picture</span><input id="imgFile" type="file" accept="image/*"></label>
 </section>
+<section class="box"><h3>Video shape</h3><select id="format" hidden><option value="9x16" selected>9:16 Reel</option><option value="4x5">4:5 Post</option><option value="1x1">1:1</option><option value="16x9">16:9</option></select><div class="seg" data-for="format"></div></section>
+<section class="box"><h3>Image shape</h3><select id="ratio" hidden><option value="free" selected>Free</option><option value="orig">Original</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option></select><div class="seg" data-for="ratio"></div>
+ <div class="row g"><div><label>Width</label><input id="imgW" type="number" value="860" min="100" max="1920" step="10"></div><div><label>Height</label><input id="imgH" type="number" value="599" min="100" max="1920" step="10"></div><div><label>From top</label><input id="imgY" type="number" value="570" min="0" max="1800" step="10"></div></div>
+ <div class="sl"><label>Zoom</label><output for="zoom"></output><input id="zoom" type="range" min="100" max="300" value="100" data-unit="%"></div>
+ <div class="sl"><label>Move left / right</label><output for="cropX"></output><input id="cropX" type="range" min="0" max="100" value="50" data-unit="%"></div>
+ <div class="sl"><label>Move up / down</label><output for="cropY"></output><input id="cropY" type="range" min="0" max="100" value="37" data-unit="%"></div>
+</section>
+<section class="box"><h3>Video</h3>
+ <div class="row g"><div><label>Cut from audio start (s)</label><input id="trim" type="number" value="0.8" step="0.05" min="0"></div>
+ <div><label>Quality</label><select id="vq"><option value="20000000" selected>Clean (~25 MB)</option><option value="8000000">Smaller (~13 MB)</option></select></div></div>
+</section>
+<details class="about"><summary>About &amp; licences</summary>
+ <p>Everything runs inside this one file, offline. Timing = CavaAlign v1 speech model (int8, AGPL-3.0, cava-reader) run with onnxruntime-web (MIT) + a CTC aligner written for Urdu text. MP4 = browser H.264 encoder + Mediabunny (MPL-2.0); AAC audio via the browser, or @mediabunny/aac-encoder (MPL-2.0, FFmpeg libavcodec LGPL-2.1) when the browser has none. Font: Jameel Noori Nastaleeq (subset). Source and licence notes: <a href="https://github.com/CodesxTalha/Projects/tree/main/caption-studio-src">github.com/CodesxTalha/Projects</a>.</p></details>
+</div>
+<div class="panel" data-tab="script" hidden>
+<section class="box"><h3>Script &mdash; one caption per line</h3>
+ <textarea id="script" spellcheck="false" placeholder="Paste the Urdu script here. Each line = one caption."></textarea>
+ <div class="row" style="margin-top:8px"><button id="btnAlign" class="pri">Auto-time captions</button><small id="lncount"></small></div>
+ <div id="bar" class="bar" style="display:none"><div id="barf"></div></div><div id="status"></div>
+</section></div>
+<div class="panel" data-tab="text" hidden><section class="box"><h3>Title</h3><input id="heading" type="text" class="ur">
+ <div class="sl"><label>Size</label><output for="sHead"></output><input id="sHead" type="range" min="40" max="220" value="100" data-unit="%"></div>
+ <div class="sl"><label>Up / down</label><output for="yHead"></output><input id="yHead" type="range" min="-500" max="500" value="0" data-unit=" px"></div>
+ <label>Alignment</label><select id="aHead" hidden><option value="left">Left</option><option value="center" selected>Centre</option><option value="right">Right</option></select><div class="seg" data-for="aHead"></div>
+ <div class="colrow"><label>Colour</label><input id="cHead" type="color" value="#5b2a86"></div>
+</section><section class="box"><h3>Captions</h3>
+ <div class="sl"><label>Size</label><output for="sCap"></output><input id="sCap" type="range" min="40" max="220" value="100" data-unit="%"></div>
+ <div class="sl"><label>Up / down</label><output for="yCap"></output><input id="yCap" type="range" min="-500" max="500" value="0" data-unit=" px"></div>
+ <label>Alignment</label><select id="aCap" hidden><option value="left">Left</option><option value="center" selected>Centre</option><option value="right">Right</option></select><div class="seg" data-for="aCap"></div>
+ <div class="colrow"><label>Colour</label><input id="cInk" type="color" value="#150f2a"></div>
+</section><section class="box"><h3>Footer name</h3><input id="credit" type="text" class="ur">
+ <div class="sl"><label>Size</label><output for="sCred"></output><input id="sCred" type="range" min="40" max="400" value="100" data-unit="%"></div>
+ <div class="sl"><label>Up / down</label><output for="yCred"></output><input id="yCred" type="range" min="-500" max="500" value="0" data-unit=" px"></div>
+ <div class="sl"><label>Strength</label><output for="oCred"></output><input id="oCred" type="range" min="10" max="100" value="50" data-unit="%"></div>
+ <label>Alignment</label><select id="aCred" hidden><option value="left">Left</option><option value="center" selected>Centre</option><option value="right">Right</option></select><div class="seg" data-for="aCred"></div>
+ <div class="colrow"><label>Colour</label><input id="cCred" type="color" value="#4a4066"></div>
+</section></div>
+<div class="panel" data-tab="colour" hidden>
+<section class="box"><h3>Background</h3><div class="colrow"><label>Colour</label><input id="cBg" type="color" value="#e5deef"></div>
+ <label>Ready-made looks</label><div class="row g"><button id="presetLilac">Lilac</button><button id="presetBeige">Beige</button></div></section>
+<section class="box"><h3>Colour single words</h3>
+ <div class="row"><input id="cPaint" type="color" value="#c0262d"><small style="flex:1">Pick a colour, then click words. Click again to undo.</small><button id="btnClearMarks">Clear</button></div>
+ <div id="paint"></div></section></div>
+</aside>
 <section id="stage">
  <canvas id="prev" width="1080" height="1920"></canvas>
- <div class="row n" style="margin-top:8px"><button id="btnPlay">&#9654; Play</button><button id="btnPlaySel">Play selected</button><small id="tcur">0.000 s</small></div>
+ <div class="row"><button id="btnPlay">&#9654; Play</button><button id="btnPlaySel">Play selected</button><small id="tcur">0.000 s</small></div>
+ <div id="auto" hidden></div>
  <audio id="aud" preload="auto"></audio>
- <div class="card" style="margin-top:8px"><h2>Colour words</h2>
-  <div class="row n" style="flex-wrap:wrap"><input id="cPaint" type="color" value="#c0262d"><small>pick a colour, then click words (click again to undo)</small><button id="btnClearMarks">Clear</button></div>
-  <div id="paint"></div></div>
 </section>
 <section id="right">
  <div id="summary"></div>
- <div class="card"><h2>Timeline <small>(drag a marker &middot; click to seek &middot; wheel = zoom)</small></h2>
-  <div id="wavewrap"><canvas id="wave" width="1200" height="150"></canvas></div>
-  <div class="note"><kbd>&larr;</kbd><kbd>&rarr;</kbd> nudge selected start 10 ms (<kbd>Shift</kbd> 50 ms, <kbd>Alt</kbd> 1 ms) &nbsp; <kbd>&uarr;</kbd><kbd>&darr;</kbd> select line &nbsp; <kbd>Space</kbd> play/pause &nbsp; <kbd>P</kbd> play from selected line &nbsp; <kbd>O</kbd> snap selected to nearest sound onset</div>
- </div>
+ <canvas id="wave" width="400" height="120"></canvas>
+ <details class="about"><summary>Timeline and keyboard help</summary>
+  <p>Drag a marker to move a caption, click to seek, mouse wheel to zoom.<br><kbd>&larr;</kbd><kbd>&rarr;</kbd> nudge 10 ms (<kbd>Shift</kbd> 50, <kbd>Alt</kbd> 1) &nbsp;<kbd>&uarr;</kbd><kbd>&darr;</kbd> select line &nbsp;<kbd>Space</kbd> play &nbsp;<kbd>P</kbd> play line &nbsp;<kbd>O</kbd> snap to sound</p></details>
  <div id="lines"></div>
 </section>
 </main>
