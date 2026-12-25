@@ -49,7 +49,7 @@ button:disabled{opacity:.4;cursor:default}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar>div{height:100%;width:0;background:var(--acc);transition:width .15s}
 #bar{margin:8px 0}#status{margin-top:6px;font-size:12px;min-height:18px;color:var(--mut)}
 #stage{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;background:radial-gradient(circle at 50% 35%,#1b1826,var(--bg) 70%)}
-#prev{display:block;max-width:100%;max-height:calc(100vh - 260px);min-height:220px;object-fit:contain;border-radius:10px;box-shadow:0 18px 50px #0009}
+#prev{cursor:ns-resize;display:block;max-width:100%;max-height:calc(100vh - 260px);min-height:220px;object-fit:contain;border-radius:10px;box-shadow:0 18px 50px #0009}
 body.wide #prev{width:100%;min-height:0}
 #auto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
 .pal{display:flex;flex-direction:column;align-items:center;justify-content:center;width:74px;height:50px;padding:0;border-radius:10px;border:2px solid transparent;line-height:1.15}
@@ -87,6 +87,7 @@ details summary{cursor:pointer}.about{color:var(--mut);font-size:12px;margin:4px
  <label class="drop"><b>Image</b><span id="imgName">Click or drop a picture</span><input id="imgFile" type="file" accept="image/*"></label>
 </section>
 <section class="box"><h3>Video shape</h3><select id="format" hidden><option value="9x16" selected>9:16 Reel</option><option value="4x5">4:5 Post</option><option value="1x1">1:1</option><option value="16x9">16:9</option></select><div class="seg" data-for="format"></div></section>
+<section class="box"><h3>Position</h3><div class="sl"><label>Move title, image and captions up / down</label><output for="yAll"></output><input id="yAll" type="range" min="-700" max="700" value="0" data-unit=" px"></div><div class="note">Or drag the preview with the mouse.</div></section>
 <section class="box"><h3>Image shape</h3><select id="ratio" hidden><option value="free" selected>Free</option><option value="orig">Original</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option></select><div class="seg" data-for="ratio"></div>
  <div class="row g"><div><label>Width</label><input id="imgW" type="number" value="860" min="100" max="1920" step="10"></div><div><label>Height</label><input id="imgH" type="number" value="599" min="100" max="1920" step="10"></div><div><label>From top</label><input id="imgY" type="number" value="570" min="0" max="1800" step="10"></div></div>
  <div class="sl"><label>Zoom</label><output for="zoom"></output><input id="zoom" type="range" min="100" max="300" value="100" data-unit="%"></div>
@@ -116,6 +117,7 @@ details summary{cursor:pointer}.about{color:var(--mut);font-size:12px;margin:4px
  <div class="sl"><label>Up / down</label><output for="yCap"></output><input id="yCap" type="range" min="-500" max="500" value="0" data-unit=" px"></div>
  <label>Alignment</label><select id="aCap" hidden><option value="left">Left</option><option value="center" selected>Centre</option><option value="right">Right</option></select><div class="seg" data-for="aCap"></div>
  <div class="colrow"><label>Colour</label><input id="cInk" type="color" value="#150f2a"></div>
+ <label>Animation</label><select id="anim" hidden><option value="rise" selected>Soft rise</option><option value="fade">Fade</option><option value="none">None</option></select><div class="seg" data-for="anim"></div>
 </section><section class="box"><h3>Footer name</h3><input id="credit" type="text" class="ur">
  <div class="sl"><label>Size</label><output for="sCred"></output><input id="sCred" type="range" min="40" max="400" value="100" data-unit="%"></div>
  <div class="sl"><label>Up / down</label><output for="yCred"></output><input id="yCred" type="range" min="-500" max="500" value="0" data-unit=" px"></div>
@@ -138,6 +140,11 @@ details summary{cursor:pointer}.about{color:var(--mut);font-size:12px;margin:4px
 </section>
 <section id="right">
  <div id="summary"></div>
+ <section class="box"><h3>Long pauses</h3><select id="cutOn" hidden><option value="off" selected>Keep</option><option value="on">Remove</option></select><div class="seg" data-for="cutOn"></div>
+  <div class="row g"><div><label>Longer than (s)</label><input id="minPause" type="number" value="0.8" min="0.2" step="0.1"></div><div><label>Leave behind (s)</label><input id="keepPause" type="number" value="0.35" min="0" step="0.05"></div></div>
+  <div class="note" id="pauseInfo" style="margin-top:8px"></div>
+  <div class="note">On the timeline: drag a red edge to resize, click a red area to keep it (click again to cut), <kbd>Shift</kbd>+drag to add a cut. Changing the two numbers detects again.</div></section>
+ <div class="row" style="justify-content:space-between;margin-bottom:6px"><small>Timeline</small><button id="btnFit">Show all</button></div>
  <canvas id="wave" width="400" height="120"></canvas>
  <details class="about"><summary>Timeline and keyboard help</summary>
   <p>Drag a marker to move a caption, click to seek, mouse wheel to zoom.<br><kbd>&larr;</kbd><kbd>&rarr;</kbd> nudge 10 ms (<kbd>Shift</kbd> 50, <kbd>Alt</kbd> 1) &nbsp;<kbd>&uarr;</kbd><kbd>&darr;</kbd> select line &nbsp;<kbd>Space</kbd> play &nbsp;<kbd>P</kbd> play line &nbsp;<kbd>O</kbd> snap to sound</p></details>
