@@ -3,24 +3,30 @@
 //  Caption Studio - app logic (single file, offline). Aligner core = CapCore (capcore.js)
 // ===================================================================================
 const $=id=>document.getElementById(id);
-const W=1080,H=1920,FPS=30;
+let W=1080,H=1920; const FPS=30;
 const FONT='JNstudio';
 // ---------- layout calibrated against the old ffmpeg/ASS videos (libass scales the font by upem/(winAsc+winDesc)) ----------
 const LAY={capEm:64.9,headEm:99.1,credEm:30.7,asc:2570/2048,desc:900/2048,IX:110,IW:860,radius:26,
-  capBold:1.2,headBold:1.7,capWS:-9,headWS:-25,credWS:-5,maxLineW:860,fadeCap:0.09};
+  capBold:1.2,headBold:1.7,capWS:-9,headWS:-25,credWS:-5,fadeCap:0.09};
+// video formats: size + where the image box sits by default (9:16 is the original calibrated layout)
+const FORMATS={'9x16':{w:1080,h:1920,imgW:860,imgH:599,imgY:570},'4x5':{w:1080,h:1350,imgW:860,imgH:599,imgY:300},
+  '1x1':{w:1080,h:1080,imgW:860,imgH:520,imgY:230},'16x9':{w:1920,h:1080,imgW:1100,imgH:580,imgY:220}};
+const maxLineW=()=>W-220;
+const num=(id,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:v};
 const THEMES={lilac:{bg:'#e5deef',head:'#5b2a86',ink:'#150f2a',cred:'#4a4066',imgH:599,imgY:570},
               beige:{bg:'#e1d9bb',head:'#9a3a2a',ink:'#3a2e26',cred:'#3a2e26',imgH:500,imgY:635}};
-const S={audio:null,x16:null,buf:null,img:null,lines:[],sel:0,emis:null,an:null,t0:0,t1:8,drag:null,aligned:false,fontOK:false,bgKey:''};
+const S={audio:null,x16:null,buf:null,img:null,lines:[],sel:0,emis:null,an:null,t0:0,t1:8,drag:null,aligned:false,fontOK:false,bgKey:'',marks:{}}; // marks: {line text: {word index: colour}}
 const cfg=()=>({heading:$('heading').value,credit:$('credit').value,trim:Math.max(0,parseFloat($('trim').value)||0),
-  imgH:Math.max(100,parseInt($('imgH').value)||599),imgY:parseInt($('imgY').value)||0,cropY:(+$('cropY').value)/100,
+  imgH:Math.max(100,num('imgH',599)),imgY:num('imgY',0),imgW:Math.max(100,num('imgW',860)),
+  cropX:num('cropX',50)/100,cropY:num('cropY',37)/100,zoom:num('zoom',100)/100,
+  sHead:num('sHead',100)/100,sCap:num('sCap',100)/100,sCred:num('sCred',100)/100,yHead:num('yHead',0),yCap:num('yCap',0),yCred:num('yCred',0),
   cBg:$('cBg').value,cHead:$('cHead').value,cInk:$('cInk').value,cCred:$('cCred').value});
 const fmt=t=>t.toFixed(3);
 function status(msg,cls){const e=$('status');e.textContent=msg;e.style.color=cls==='bad'?'#b32424':cls==='ok'?'#17683a':'';}
 function hex2rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 
-// ---------- embedded binary assets (latin-1 strings, see build.py) ----------
-const CP={0x20AC:0x80,0x201A:0x82,0x0192:0x83,0x201E:0x84,0x2026:0x85,0x2020:0x86,0x2021:0x87,0x02C6:0x88,0x2030:0x89,0x0160:0x8A,0x2039:0x8B,0x0152:0x8C,0x017D:0x8E,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2013:0x96,0x2014:0x97,0x02DC:0x98,0x2122:0x99,0x0161:0x9A,0x203A:0x9B,0x0153:0x9C,0x017E:0x9E,0x0178:0x9F};
-function s2u8(s){const n=s.length,u=new Uint8Array(n);for(let i=0;i<n;i++){let c=s.charCodeAt(i);if(c>255){const m=CP[c];if(m===undefined)throw new Error('embedded data corrupt (char '+c.toString(16)+' at '+i+')');c=m}u[i]=c}return u}
+// ---------- embedded binary assets (base64 strings, see build.py) ----------
+function s2u8(s){const b=atob(s),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=b.charCodeAt(i);return u}
 async function gunzip(u8){const r=new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')));return new Uint8Array(await r.arrayBuffer())}
 const assetCache={};
 async function asset(name){ if(!assetCache[name]){ assetCache[name]=(async()=>{ const raw=s2u8(BIN[name]); const u=BIN_RAW.includes(name)?raw:await gunzip(raw); return u})() } return assetCache[name] }
@@ -35,7 +41,8 @@ async function loadFont(){
 // ---------- canvas drawing ----------
 const prev=$('prev'),pctx=prev.getContext('2d');
 const staticC=document.createElement('canvas');staticC.width=W;staticC.height=H;const sctx=staticC.getContext('2d');
-const layerC=document.createElement('canvas');layerC.width=W;layerC.height=260;const lctx=layerC.getContext('2d');
+const layerC=document.createElement('canvas');const lctx=layerC.getContext('2d');
+const maskC=document.createElement('canvas');const mctx=maskC.getContext('2d');
 let noiseTex=null;
 function makeNoise(){
   const n=W*H;noiseTex=new Float32Array(n);let s=0x9e3779b9>>>0;const rnd=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296};
@@ -48,27 +55,41 @@ function makeNoise(){
 function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function buildStatic(){
   const c=cfg();
-  const key=c.cBg; if(S.bgKey!==key){ if(!noiseTex)makeNoise(); const [r,g,b]=hex2rgb(c.cBg);const id=sctx.createImageData(W,H),d=id.data;
+  const key=c.cBg+W+'x'+H; if(S.bgKey!==key){ if(!noiseTex||noiseTex.length!==W*H)makeNoise(); const [r,g,b]=hex2rgb(c.cBg);const id=sctx.createImageData(W,H),d=id.data;
     for(let i=0,p=0;i<W*H;i++,p+=4){const k=1+noiseTex[i];d[p]=Math.min(255,r*k+.5);d[p+1]=Math.min(255,g*k+.5);d[p+2]=Math.min(255,b*k+.5);d[p+3]=255}
     bgImage=id;S.bgKey=key}
   sctx.putImageData(bgImage,0,0);
-  if(S.img){ const iw=S.img.width,ih=S.img.height,IH=c.imgH,IW=LAY.IW; const visH=Math.min(ih,IH*iw/IW); const visW=iw; const maxOff=ih-visH; const sy=maxOff*c.cropY;
-    sctx.save();rrect(sctx,LAY.IX,c.imgY,IW,IH,LAY.radius);sctx.clip();sctx.imageSmoothingQuality='high';
-    sctx.drawImage(S.img,0,sy,visW,visH,LAY.IX,c.imgY,IW,IH);sctx.restore();
-  } else { sctx.save();rrect(sctx,LAY.IX,c.imgY,LAY.IW,c.imgH,LAY.radius);sctx.fillStyle='rgba(0,0,0,.08)';sctx.fill();sctx.fillStyle='rgba(0,0,0,.35)';sctx.font='36px system-ui';sctx.textAlign='center';sctx.fillText('choose an image',W/2,c.imgY+c.imgH/2);sctx.restore() }
+  const IW=c.imgW,IH=c.imgH,IX=(W-IW)/2;
+  sctx.save();rrect(sctx,IX,c.imgY,IW,IH,LAY.radius);
+  if(S.img){ const iw=S.img.width,ih=S.img.height,k=Math.max(IW/iw,IH/ih)*c.zoom,vw=IW/k,vh=IH/k; // cover crop, never stretched
+    sctx.clip();sctx.imageSmoothingQuality='high';sctx.drawImage(S.img,(iw-vw)*c.cropX,(ih-vh)*c.cropY,vw,vh,IX,c.imgY,IW,IH);
+  } else { sctx.fillStyle='rgba(0,0,0,.08)';sctx.fill();sctx.fillStyle='rgba(0,0,0,.35)';sctx.font='36px system-ui';sctx.textAlign='center';sctx.fillText('choose an image',W/2,c.imgY+IH/2) }
+  sctx.restore();
 }
 let bgImage=null;
-function textLayer(text,em,color,bold,ws,baselineInLayer){ // draws text at full alpha into the small layer canvas
-  lctx.clearRect(0,0,W,layerC.height);lctx.save();lctx.font=em+'px '+FONT;lctx.direction='rtl';try{lctx.lang='ur'}catch(e){}
-  lctx.textAlign='center';lctx.textBaseline='alphabetic';lctx.fillStyle=color;lctx.strokeStyle=color;lctx.lineJoin='round';lctx.lineWidth=bold;
-  try{lctx.wordSpacing=ws+'px'}catch(e){}
-  lctx.fillText(text,W/2,baselineInLayer);if(bold>0)lctx.strokeText(text,W/2,baselineInLayer);lctx.restore()
+function setFont(x,em,color,bold,ws){ x.font=em+'px '+FONT;x.direction='rtl';try{x.lang='ur'}catch(e){} x.textBaseline='alphabetic';
+  x.fillStyle=color;x.strokeStyle=color;x.lineJoin='round';x.lineWidth=bold;try{x.wordSpacing=ws+'px'}catch(e){} }
+function put(x,text,px,py){x.fillText(text,px,py);if(x.lineWidth>0)x.strokeText(text,px,py)}
+// Coloured words: splitting the string would break Nastaleeq shaping, so the line is drawn whole and each painted run is
+// cut out as (text up to the run's end) minus (text before the run), both right-aligned on the same edge, then tinted.
+function textLayer(text,em,color,bold,ws,baseline,marks){
+  lctx.clearRect(0,0,layerC.width,layerC.height);lctx.save();setFont(lctx,em,color,bold,ws);lctx.textAlign='center';put(lctx,text,W/2,baseline);
+  if(marks){ const right=W/2+lctx.measureText(text).width/2,words=[...text.matchAll(/\S+/g)];
+    for(let a=0;a<words.length;a++){ const col=marks[a]; if(!col)continue; let b=a; while(marks[b+1]===col&&b+1<words.length)b++;
+      mctx.clearRect(0,0,maskC.width,maskC.height);mctx.save();setFont(mctx,em,col,bold,ws);mctx.textAlign='right';
+      put(mctx,text.slice(0,words[b].index+words[b][0].length),right,baseline);
+      if(a){mctx.globalCompositeOperation='destination-out';const pre=text.slice(0,words[a].index).trimEnd();put(mctx,pre,right,baseline);put(mctx,pre,right,baseline)}
+      mctx.restore(); lctx.globalCompositeOperation='source-atop';lctx.drawImage(maskC,0,0);lctx.globalCompositeOperation='source-over'; a=b } }
+  lctx.restore()
 }
 function drawTextAt(ctx,text,em,color,bold,ws,baseline,alpha){
-  if(!text||alpha<=0)return; const asc=Math.round(em*1.4);
-  textLayer(text,em,color,bold,ws,asc); ctx.globalAlpha=Math.min(1,alpha); ctx.drawImage(layerC,0,0,W,Math.ceil(em*2),0,Math.round(baseline-asc),W,Math.ceil(em*2)); ctx.globalAlpha=1
+  text=(text||'').trim(); if(!text||alpha<=0)return; const asc=Math.round(em*1.7),h=Math.ceil(em*3);
+  if(layerC.width!==W||layerC.height<h){layerC.width=maskC.width=W;layerC.height=maskC.height=h}
+  textLayer(text,em,color,bold,ws,asc,S.marks[text]); ctx.globalAlpha=Math.min(1,alpha); ctx.drawImage(layerC,0,Math.round(baseline-asc)); ctx.globalAlpha=1
 }
-function layout(c){return {headBase:c.imgY-165+LAY.asc*LAY.headEm,capBase:c.imgY+c.imgH+23+LAY.asc*LAY.capEm,credBase:H-70-LAY.desc*LAY.credEm}}
+// heading sits above the image (a bigger one is lifted so it does not run into it), caption below it, credit at the bottom
+function layout(c){return {headBase:c.imgY-165+LAY.asc*LAY.headEm-LAY.desc*LAY.headEm*Math.max(0,c.sHead-1)+c.yHead,
+  capBase:c.imgY+c.imgH+23+LAY.asc*LAY.capEm*c.sCap+c.yCap,credBase:H-70-LAY.desc*LAY.credEm*c.sCred+c.yCred}}
 const sentEnd=t=>/[\u06D4\u061F!?.]["'\u201D\u2019\u00BB)\s]*$/.test(t.trim());
 function captionTimes(){ // in AUDIO timeline
   const L=S.lines,dur=S.audio?S.audio.dur:0,show=[],hide=[];
@@ -85,15 +106,16 @@ function drawFrame(ctx,tV,opt){ // tV = video time in seconds
   if(opt.fades){const hs=Math.max(0,0.4-c.trim),cs=Math.max(0,0.8-c.trim);
     ha=Math.max(0,Math.min(1,(tV-hs)/0.9,(D-1.2-tV)/0.9));ca=Math.max(0,Math.min(1,(tV-cs)/0.9,(D-1.2-tV)/0.9))*0.5}
   else ca=0.5;
-  drawTextAt(ctx,c.heading,LAY.headEm,c.cHead,LAY.headBold,LAY.headWS,lay.headBase,ha);
-  drawTextAt(ctx,c.credit,LAY.credEm,c.cCred,0,LAY.credWS,lay.credBase,ca);
-  const ct=CT||captionTimes();
-  for(let i=0;i<S.lines.length;i++){ if(tA>=ct.show[i]&&tA<ct.hide[i]){ const a=Math.min(1,(tA-ct.show[i])/LAY.fadeCap);
-      drawTextAt(ctx,S.lines[i].text.trim(),LAY.capEm,c.cInk,LAY.capBold,LAY.capWS,lay.capBase,a); break } }
+  drawTextAt(ctx,c.heading,LAY.headEm*c.sHead,c.cHead,LAY.headBold*c.sHead,LAY.headWS*c.sHead,lay.headBase,ha);
+  drawTextAt(ctx,c.credit,LAY.credEm*c.sCred,c.cCred,0,LAY.credWS*c.sCred,lay.credBase,ca);
+  const cap=(t,a)=>drawTextAt(ctx,t,LAY.capEm*c.sCap,c.cInk,LAY.capBold*c.sCap,LAY.capWS*c.sCap,lay.capBase,a);
+  if(!opt.fades&&S.lines.some(l=>l.start==null)){ if(S.lines[S.sel])cap(S.lines[S.sel].text,1) } // not timed yet: preview the selected line
+  else { const ct=CT||captionTimes();
+    for(let i=0;i<S.lines.length;i++){ if(tA>=ct.show[i]&&tA<ct.hide[i]){ cap(S.lines[i].text,Math.min(1,(tA-ct.show[i])/LAY.fadeCap)); break } } }
   if(opt.fades){const fb=Math.max(0,1-tV/1.0,(tV-(D-1.2))/1.2); if(fb>0){ctx.fillStyle='rgba(0,0,0,'+Math.min(1,fb)+')';ctx.fillRect(0,0,W,H)}}
 }
 const videoDur=()=>window.__D||(S.audio?Math.max(1,S.audio.dur-cfg().trim):10); // (window.__D = test hook for short exports)
-function measureLine(text){ const x=layerC.getContext('2d'); x.save(); x.font=LAY.capEm+'px '+FONT; x.direction='rtl'; try{x.wordSpacing=LAY.capWS+'px'}catch(e){} const m=x.measureText(text.trim()); const w=Math.max(m.width,(m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))+LAY.capBold; x.restore(); return w }
+function measureLine(text){ const k=num('sCap',100)/100,x=lctx; x.save(); setFont(x,LAY.capEm*k,'#000',0,LAY.capWS*k); const m=x.measureText(text.trim()); const w=Math.max(m.width,(m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))+LAY.capBold*k; x.restore(); return w }
 
 // ---------- redraw scheduling ----------
 let needStatic=true,needFrame=true;
@@ -125,8 +147,9 @@ async function loadAudio(file){
 }
 async function loadImage(file){
   const bm=await createImageBitmap(file); S.img=bm; const c=cfg();
-  // default box height: keep 599 unless the image is shorter when scaled to 860 px wide
-  const natural=Math.round(860*bm.height/bm.width); if(natural<c.imgH){ $('imgH').value=natural } invalidate(true); updateButtons()
+  // box height: follow the chosen ratio; in 'free' keep it unless the whole image is shorter than the box
+  if($('ratio').value==='free'){ const natural=Math.round(c.imgW*bm.height/bm.width); if(natural<c.imgH)$('imgH').value=natural } else applyRatio();
+  invalidate(true); updateButtons()
 }
 
 // ---------- script / lines ----------
@@ -138,12 +161,15 @@ function syncLinesFromScript(){
   const texts=parseScript(),old=S.lines;
   const used=new Set(); // carry over already-timed lines by text (keeps hand nudges when lines are inserted/removed/reordered)
   S.lines=texts.map((t,i)=>{let o=old[i]&&old[i].text===t&&!used.has(old[i])?old[i]:old.find(x=>x.text===t&&!used.has(x)); if(o){used.add(o);return o} return {text:t,start:null,end:null,manual:false,anch:false,conf:null,q:null,weak:false,flags:[]}});
+  measureAll(); S.sel=Math.min(S.sel,Math.max(0,S.lines.length-1));
+}
+function measureAll(){
   S.lines.forEach(l=>{l.width=S.fontOK?measureLine(l.text):0});
-  const over=S.lines.filter(l=>l.width>LAY.maxLineW).length; $('lncount').textContent=S.lines.length+' lines'+(over?' - '+over+' too wide!':''); $('lncount').style.color=over?'#b32424':''; S.sel=Math.min(S.sel,Math.max(0,S.lines.length-1));
+  const over=S.lines.filter(l=>l.width>maxLineW()).length; $('lncount').textContent=S.lines.length+' lines'+(over?' - '+over+' too wide!':''); $('lncount').style.color=over?'#b32424':'';
 }
 function lineStatus(i){
   const l=S.lines[i],r=[];let lvl=0;
-  if(l.width>LAY.maxLineW){r.push('Too wide: '+Math.round(l.width)+' px (max '+LAY.maxLineW+', the image width). Cut this line into two lines yourself - nothing is re-cut automatically.');lvl=2}
+  if(l.width>maxLineW()){r.push('Too wide: '+Math.round(l.width)+' px (max '+maxLineW()+'). Make the caption size smaller or cut this line into two yourself - nothing is re-cut automatically.');lvl=2}
   if(l.start==null)return {lvl:Math.max(lvl,3),badge:lvl?'too wide':'not timed',cls:lvl?'bad':'na',msgs:r.concat(['Not timed yet - press Auto-time captions.'])};
   if(/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(l.text)){r.push('Contains digits - the aligner cannot hear numbers reliably (write them as words if possible). Check by ear.');lvl=Math.max(lvl,1)}
   if(S.aligned&&!l.manual){
@@ -167,15 +193,24 @@ function renderLines(){
   summary();
 }
 function summary(){
-  const e=$('summary'); const L=S.lines; if(!L.length||L.every(l=>l.start==null&&!(l.width>LAY.maxLineW))){e.className='';return}
-  let bad=0,chk=0,over=0,nt=0;L.forEach((l,i)=>{const s=lineStatus(i);if(l.width>LAY.maxLineW)over++;if(l.start==null)nt++;else if(s.lvl>=2)bad++;else if(s.lvl===1)chk++});
+  const e=$('summary'); const L=S.lines; if(!L.length||L.every(l=>l.start==null&&!(l.width>maxLineW()))){e.className='';return}
+  let bad=0,chk=0,over=0,nt=0;L.forEach((l,i)=>{const s=lineStatus(i);if(l.width>maxLineW())over++;if(l.start==null)nt++;else if(s.lvl>=2)bad++;else if(s.lvl===1)chk++});
   const ok=L.length-bad-chk-nt;
   e.className=(bad||over||nt)?'bad':chk?'chk':'ok';
-  e.innerHTML='<b>'+ok+' of '+L.length+' lines look solid</b>'+(chk?(' &middot; <b>'+chk+'</b> to check by ear'):'')+(bad?(' &middot; <b>'+bad+'</b> need attention'):'')+(nt?(' &middot; <b>'+nt+'</b> not timed yet'):'')+(over?(' &middot; <b>'+over+' too wide for the image</b> (cut them yourself - nothing is re-cut automatically)'):'')+'.';
+  e.innerHTML='<b>'+ok+' of '+L.length+' lines look solid</b>'+(chk?(' &middot; <b>'+chk+'</b> to check by ear'):'')+(bad?(' &middot; <b>'+bad+'</b> need attention'):'')+(nt?(' &middot; <b>'+nt+'</b> not timed yet'):'')+(over?(' &middot; <b>'+over+' too wide</b> (smaller caption size, or cut them yourself - nothing is re-cut automatically)'):'')+'.';
 }
-function renderAll(){ renderLines(); invalidate() }
+function renderAll(){ renderLines(); renderPaint(); invalidate() }
+// ---------- colour words ----------
+function renderPaint(){
+  const box=$('paint');box.innerHTML='';
+  [['Heading',$('heading').value],['Caption (selected line)',S.lines[S.sel]?S.lines[S.sel].text:''],['Credit',$('credit').value]].forEach(([name,t])=>{
+    t=t.trim(); if(!t)return; const lb=document.createElement('label');lb.textContent=name; const d=document.createElement('div');d.className='words';
+    (t.match(/\S+/g)||[]).forEach((w,i)=>{const b=document.createElement('button');b.textContent=w;const col=(S.marks[t]||{})[i];if(col){b.style.color=col;b.style.borderColor=col}
+      b.onclick=()=>{const m=S.marks[t]||(S.marks[t]={});if(m[i]===$('cPaint').value)delete m[i];else m[i]=$('cPaint').value;if(!Object.keys(m).length)delete S.marks[t];save();renderPaint();invalidate()};d.appendChild(b)});
+    box.append(lb,d)});
+}
 function selectLine(i,seek){
-  if(i<0||i>=S.lines.length)return; S.sel=i; document.querySelectorAll('.ln').forEach(e=>e.classList.toggle('sel',+e.dataset.i===i));
+  if(i<0||i>=S.lines.length)return; S.sel=i; renderPaint(); document.querySelectorAll('.ln').forEach(e=>e.classList.toggle('sel',+e.dataset.i===i));
   const el=document.querySelector('.ln[data-i="'+i+'"]'); if(el){const r=el.getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight)el.scrollIntoView({block:'nearest'})}
   const l=S.lines[i]; if(l.start!=null){ if(l.start<S.t0+0.3||l.start>S.t1-0.3){const w=S.t1-S.t0;S.t0=Math.max(0,l.start-w/2);S.t1=S.t0+w}
     if(seek&&S.audio){$('aud').currentTime=Math.max(0,l.start+0.02)} }
@@ -314,9 +349,10 @@ $('btnAlign').onclick=doAlign;
 
 // ---------- export (WebCodecs H.264 + AAC, muxed with Mediabunny) ----------
 async function doExport(){
-  const btn=$('btnExport'),pb=$('bar2'),pf=$('barf2'),st=$('status2');
+  const btn=$('btnExport'),pb=$('bar2'),pf=$('barf2'),st=$('status2'),left=$('left');
   const L=S.lines; if(!S.audio||L.some(l=>l.start==null)){st.textContent='Time all captions first.';return}
-  btn.disabled=true;pb.style.display='block';pf.style.width='0';st.textContent='Preparing encoder...';
+  btn.disabled=true;left.inert=true;pb.style.display='block';pf.style.width='0'; // no setting changes mid-export
+  st.textContent='Preparing encoder...';
   const t0=performance.now();
   try{
     const mbSrc=await assetText('mb'); const mbUrl=URL.createObjectURL(new Blob([mbSrc],{type:'text/javascript'})); const MB=await import(mbUrl);
@@ -346,7 +382,7 @@ async function doExport(){
     st.textContent='Done in '+((performance.now()-t0)/1000).toFixed(0)+' s. ';st.appendChild(a);a.click();
     window.__lastExport={size:blob.size,ms:Math.round(performance.now()-t0)};
   }catch(e){console.error(e);st.textContent='Export failed: '+(e&&e.message||e);window.__lastExport={error:String(e&&e.stack||e)}}
-  btn.disabled=false;
+  btn.disabled=false;left.inert=false;
 }
 $('btnExport').onclick=doExport;
 function updateButtons(){ $('btnExport').disabled=!(S.audio&&S.lines.length&&S.lines.every(l=>l.start!=null)) }
@@ -354,10 +390,28 @@ function updateButtons(){ $('btnExport').disabled=!(S.audio&&S.lines.length&&S.l
 // ---------- inputs ----------
 $('audioFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadAudio(f)}catch(err){status('Could not decode this audio file: '+err.message,'bad')}}};
 $('imgFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadImage(f)}catch(err){status('Could not open this image: '+err.message,'bad')}}};
-['imgH','imgY','cropY','cBg','cHead','cInk','cCred','heading','credit','trim'].forEach(id=>$(id).addEventListener('input',()=>{ invalidate(id!=='heading'&&id!=='credit'&&id!=='trim'); $('cropv').textContent=Math.round($('cropY').value)+'%'; updateButtons() }));
+const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
+const STORE='captionStudio';
+function save(){ try{localStorage.setItem(STORE,JSON.stringify({v:Object.fromEntries(SAVED.map(i=>[i,$(i).value])),marks:S.marks}))}catch(e){} }
+function restore(){ try{const d=JSON.parse(localStorage.getItem(STORE));if(!d)return;SAVED.forEach(i=>{if(d.v[i]!=null)$(i).value=d.v[i]});S.marks=d.marks||{}}catch(e){} }
+function showValues(){ document.querySelectorAll('output[for]').forEach(o=>{const i=$(o.htmlFor);o.textContent=i.value+(i.dataset.unit||'')}) }
+function applyRatio(){ const r=$('ratio').value; if(r==='free')return; let k; if(r==='orig'){if(!S.img)return;k=S.img.width/S.img.height}else{const [a,b]=r.split(':');k=a/b}
+  $('imgH').value=Math.round(num('imgW',860)/k) }
+function applyFormat(){ const f=FORMATS[$('format').value]||FORMATS['9x16']; W=f.w;H=f.h; prev.width=staticC.width=W;prev.height=staticC.height=H; S.bgKey='';
+  prev.style.aspectRatio=W+'/'+H; document.body.classList.toggle('wide',W>H); $('btnExport').textContent='Export MP4 ('+W+'\u00D7'+H+')' }
+SAVED.forEach(id=>$(id).addEventListener('input',()=>{
+  if(id==='format'){const f=FORMATS[$('format').value];applyFormat();$('imgW').value=f.imgW;$('imgH').value=f.imgH;$('imgY').value=f.imgY;applyRatio()}
+  if(id==='ratio'||id==='imgW')applyRatio();
+  if(id==='imgH')$('ratio').value='free';
+  if(id==='format'||id==='sCap'){measureAll();renderLines()}
+  if(id==='heading'||id==='credit')renderPaint();
+  showValues(); invalidate(id!=='trim'); updateButtons(); save() }));
+$('btnClearMarks').onclick=()=>{S.marks={};save();renderPaint();invalidate()};
+$('btnReset').onclick=()=>{try{localStorage.removeItem(STORE)}catch(e){} location.reload()};
 let scriptTimer=null;
 $('script').addEventListener('input',()=>{ clearTimeout(scriptTimer); scriptTimer=setTimeout(()=>{syncLinesFromScript();renderAll();updateButtons()},250) });
-function applyTheme(n){const t=THEMES[n];$('cBg').value=t.bg;$('cHead').value=t.head;$('cInk').value=t.ink;$('cCred').value=t.cred;$('imgH').value=t.imgH;$('imgY').value=t.imgY;invalidate(true)}
+function applyTheme(n){const t=THEMES[n];$('cBg').value=t.bg;$('cHead').value=t.head;$('cInk').value=t.ink;$('cCred').value=t.cred;
+  if($('format').value==='9x16'){$('ratio').value='free';$('imgW').value=860;$('imgH').value=t.imgH;$('imgY').value=t.imgY} invalidate(true);save()}
 $('presetLilac').onclick=()=>applyTheme('lilac');$('presetBeige').onclick=()=>applyTheme('beige');
 
 // drag & drop anywhere: audio / image / .txt script
@@ -371,7 +425,7 @@ addEventListener('drop',async e=>{e.preventDefault();for(const f of e.dataTransf
 // ---------- boot ----------
 (async function boot(){
   $('heading').value='\u0631\u0627\u0626\u06D2 \u06CC\u0627 \u0636\u062F\u061F'; $('credit').value='\u0622\u0648\u0627\u0632: \u0645\u062D\u0645\u062F \u0627\u0646\u06CC\u0633';
-  $('cropv').textContent=$('cropY').value+'%';
+  restore(); applyFormat(); showValues();
   try{ await loadFont(); }catch(e){ status('Font failed to load: '+e.message,'bad') }
   syncLinesFromScript(); renderAll(); requestAnimationFrame(loop);
   window.__ready=true;

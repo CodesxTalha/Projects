@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="windows-1252"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Caption Studio</title>
 <style>
 :root{--bg:#f3f1f7;--ink:#1d1a2b;--mut:#6b6880;--line:#dcd8e8;--acc:#5b2a86;--ok:#2e9e5b;--chk:#d98a0b;--bad:#cf3a3a;--card:#fff}
@@ -7,8 +7,10 @@
 body{margin:0;font:14px/1.35 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 header{padding:10px 16px;background:#2a1f3d;color:#fff;display:flex;gap:12px;align-items:baseline}
 header h1{font-size:17px;margin:0;font-weight:600}header span{opacity:.7;font-size:12px}
-main{display:grid;grid-template-columns:330px 392px 1fr;gap:12px;padding:12px;align-items:start}
+main{display:grid;grid-template-columns:330px 360px 1fr;gap:12px;padding:12px;align-items:start}
 @media(max-width:1250px){main{grid-template-columns:330px 1fr}}
+body.wide main{grid-template-columns:330px 520px 1fr}
+@media(max-width:1350px){body.wide main{grid-template-columns:330px 1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
 .card h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 label{display:block;font-size:12px;color:var(--mut);margin:6px 0 2px}
@@ -21,8 +23,10 @@ button{font:inherit;padding:6px 11px;border-radius:7px;border:1px solid #b9b3cf;
 button:hover{background:#e6e1f5}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.pri:hover{background:#4a2070}
 button:disabled{opacity:.45;cursor:default}
 small,.hint{color:var(--mut);font-size:12px}
-#stage{position:sticky;top:8px}
-#prev{width:360px;height:640px;display:block;border:1px solid var(--line);border-radius:6px;background:#ddd}
+#stage{min-width:0}
+input[type=range]{width:100%}output{color:var(--ink)}
+.words{display:flex;flex-wrap:wrap;gap:4px;direction:rtl}.words button{font:19px/1.8 'JNstudio',serif;padding:0 8px;background:#fff}
+#prev{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px;background:#ddd}
 #bar{height:8px;background:#e3dff0;border-radius:4px;overflow:hidden;margin:6px 0}#barf{height:100%;width:0;background:var(--acc);transition:width .15s}
 #status{font-size:12px;min-height:18px;color:var(--mut)}
 #wavewrap{position:relative}#wave{width:100%;height:150px;display:block;background:#fbfaff;border:1px solid var(--line);border-radius:6px;cursor:crosshair}
@@ -42,6 +46,7 @@ small,.hint{color:var(--mut);font-size:12px}
 kbd{background:#eee;border:1px solid #ccc;border-radius:3px;padding:0 4px;font-size:11px}
 a.dl{display:inline-block;margin-top:6px;font-weight:600}
 .note{font-size:11px;color:var(--mut);margin-top:6px}
+@media(max-width:760px){main,body.wide main{grid-template-columns:minmax(0,1fr)}}
 </style></head>
 <body>
 <header><h1>Caption Studio</h1><span>voiceover + image + script &rarr; auto-timed captions &rarr; MP4 &nbsp;|&nbsp; works offline, nothing leaves this computer &nbsp;|&nbsp; you can also drag &amp; drop the audio, image or a .txt script onto the page</span></header>
@@ -50,10 +55,14 @@ a.dl{display:inline-block;margin-top:6px;font-weight:600}
  <div class="card"><h2>1. Files</h2>
   <label>Voiceover audio (WAV / MP3 / M4A)</label><input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac">
   <label>Image</label><input id="imgFile" type="file" accept="image/*">
-  <div class="row"><div><label>Image box height (px)</label><input id="imgH" type="number" value="599" min="200" max="1400"></div>
-   <div><label>Image top Y (px)</label><input id="imgY" type="number" value="570" min="0" max="1500"></div></div>
-  <label>Crop position (vertical) <small id="cropv"></small></label><input id="cropY" type="range" min="0" max="100" value="37" style="width:100%">
-  <div class="note">Image is scaled to 860 px wide; the crop window slides up/down.</div>
+  <label>Video ratio</label><select id="format"><option value="9x16">9:16 - Reels / Shorts / TikTok</option><option value="4x5">4:5 - Instagram post</option><option value="1x1">1:1 - Square</option><option value="16x9">16:9 - YouTube</option></select>
+  <label>Image ratio</label><select id="ratio"><option value="free">Free (set height)</option><option value="orig">Original (whole image)</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option></select>
+  <div class="row"><div><label>Width (px)</label><input id="imgW" type="number" value="860" min="100" max="1920" step="10"></div>
+   <div><label>Height (px)</label><input id="imgH" type="number" value="599" min="100" max="1920" step="10"></div>
+   <div><label>Top Y (px)</label><input id="imgY" type="number" value="570" min="0" max="1800" step="10"></div></div>
+  <label>Zoom <output for="zoom"></output></label><input id="zoom" type="range" min="100" max="300" value="100" data-unit="%">
+  <label>Crop left / right <output for="cropX"></output></label><input id="cropX" type="range" min="0" max="100" value="50" data-unit="%">
+  <label>Crop up / down <output for="cropY"></output></label><input id="cropY" type="range" min="0" max="100" value="37" data-unit="%">
  </div>
  <div class="card"><h2>2. Script &mdash; one caption per line</h2>
   <textarea id="script" spellcheck="false" placeholder="Paste the Urdu script here. Each line = one caption. Lines are never re-cut."></textarea>
@@ -63,12 +72,15 @@ a.dl{display:inline-block;margin-top:6px;font-weight:600}
  <div class="card"><h2>3. Text &amp; look</h2>
   <label>Heading</label><input id="heading" type="text" dir="rtl" style="font:20px 'JNstudio',serif">
   <label>Credit line (bottom)</label><input id="credit" type="text" dir="rtl" style="font:20px 'JNstudio',serif">
+  <div class="row"><div><label>Heading size <output for="sHead"></output></label><input id="sHead" type="range" min="40" max="220" value="100" data-unit="%"></div><div><label>move up / down <output for="yHead"></output></label><input id="yHead" type="range" min="-500" max="500" value="0" data-unit=" px"></div></div>
+  <div class="row"><div><label>Caption size <output for="sCap"></output></label><input id="sCap" type="range" min="40" max="220" value="100" data-unit="%"></div><div><label>move up / down <output for="yCap"></output></label><input id="yCap" type="range" min="-500" max="500" value="0" data-unit=" px"></div></div>
+  <div class="row"><div><label>Credit size <output for="sCred"></output></label><input id="sCred" type="range" min="40" max="300" value="100" data-unit="%"></div><div><label>move up / down <output for="yCred"></output></label><input id="yCred" type="range" min="-500" max="500" value="0" data-unit=" px"></div></div>
   <div class="row n" style="margin-top:8px;gap:14px;flex-wrap:wrap">
    <span><label>Background</label><input id="cBg" type="color" value="#e5deef"></span>
    <span><label>Heading</label><input id="cHead" type="color" value="#5b2a86"></span>
    <span><label>Caption ink</label><input id="cInk" type="color" value="#150f2a"></span>
    <span><label>Credit</label><input id="cCred" type="color" value="#4a4066"></span></div>
-  <div class="row n" style="margin-top:8px"><button id="presetLilac">Lilac (video 2)</button><button id="presetBeige">Beige (video 1)</button></div>
+  <div class="row n" style="margin-top:8px"><button id="presetLilac">Lilac (video 2)</button><button id="presetBeige">Beige (video 1)</button><button id="btnReset" title="Forget saved settings and colours">Reset all</button></div>
   <div class="row" style="margin-top:6px"><div><label>Start trim (s)</label><input id="trim" type="number" value="0.8" step="0.05" min="0"></div>
    <div><label>Video quality</label><select id="vq"><option value="20000000" selected>Clean (20 Mbps, ~25 MB)</option><option value="8000000">Smaller (8 Mbps, ~13 MB, fades can look blocky)</option></select></div></div>
  </div>
@@ -78,12 +90,15 @@ a.dl{display:inline-block;margin-top:6px;font-weight:600}
   <div id="status2" class="hint"></div>
  </div>
 <details class="card" style="font-size:12px;color:var(--mut)"><summary style="cursor:pointer">About &amp; licences</summary>
- <p>Everything runs inside this one file, offline. Timing = CavaAlign v1 speech model (int8, AGPL-3.0, cava-reader) run with onnxruntime-web (MIT) + a CTC aligner written for Urdu text. MP4 = browser H.264 encoder + Mediabunny (MPL-2.0); AAC audio via the browser, or @mediabunny/aac-encoder (MPL-2.0, FFmpeg libavcodec LGPL-2.1) when the browser has none. Font: Jameel Noori Nastaleeq (subset). Personal use - do not redistribute this file.</p></details>
+ <p>Everything runs inside this one file, offline. Timing = CavaAlign v1 speech model (int8, AGPL-3.0, cava-reader) run with onnxruntime-web (MIT) + a CTC aligner written for Urdu text. MP4 = browser H.264 encoder + Mediabunny (MPL-2.0); AAC audio via the browser, or @mediabunny/aac-encoder (MPL-2.0, FFmpeg libavcodec LGPL-2.1) when the browser has none. Font: Jameel Noori Nastaleeq (subset). Source and licence notes: <a href="https://github.com/CodesxTalha/Projects/tree/main/caption-studio-src">github.com/CodesxTalha/Projects</a>.</p></details>
 </section>
 <section id="stage">
  <canvas id="prev" width="1080" height="1920"></canvas>
  <div class="row n" style="margin-top:8px"><button id="btnPlay">&#9654; Play</button><button id="btnPlaySel">Play selected</button><small id="tcur">0.000 s</small></div>
  <audio id="aud" preload="auto"></audio>
+ <div class="card" style="margin-top:8px"><h2>Colour words</h2>
+  <div class="row n" style="flex-wrap:wrap"><input id="cPaint" type="color" value="#c0262d"><small>pick a colour, then click words (click again to undo)</small><button id="btnClearMarks">Clear</button></div>
+  <div id="paint"></div></div>
 </section>
 <section id="right">
  <div id="summary"></div>
