@@ -17,7 +17,7 @@ const THEMES={lilac:{bg:'#e5deef',head:'#5b2a86',ink:'#150f2a',cred:'#4a4066',im
               beige:{bg:'#e1d9bb',head:'#9a3a2a',ink:'#3a2e26',cred:'#3a2e26',imgH:500,imgY:635}};
 const S={audio:null,x16:null,buf:null,img:null,lines:[],sel:0,emis:null,an:null,t0:0,t1:8,drag:null,aligned:false,fontOK:false,bgKey:'',marks:{},cuts:[],onset:null,cutTool:false}; // cuts: {s,e,on,manual} in audio seconds; onset: first sound // marks: {line text: {word index: colour}}
 const cfg=()=>({heading:$('heading').value,credit:$('credit').value,trim:Math.max(0,parseFloat($('trim').value)||0),
-  imgH:Math.max(100,num('imgH',599)),imgY:num('imgY',0)+num('yAll',0),anim:$('anim').value,imgW:Math.max(100,num('imgW',860)),
+  imgH:Math.max(100,num('imgH',599)),imgY:num('imgY',0)+num('yAll',0),anim:$('capAnim').value,imgW:Math.max(100,num('imgW',860)),
   cropX:num('cropX',50)/100,cropY:num('cropY',37)/100,zoom:num('zoom',100)/100,
   sHead:num('sHead',100)/100,sCap:num('sCap',100)/100,sCred:num('sCred',100)/100,yHead:num('yHead',0),yCap:num('yCap',0),yCred:num('yCred',0),
   aHead:$('aHead').value,aCap:$('aCap').value,aCred:$('aCred').value,oCred:num('oCred',50)/100,
@@ -455,7 +455,7 @@ function updateButtons(){ $('btnExport').disabled=!(S.audio&&S.lines.length&&S.l
 // ---------- inputs ----------
 $('audioFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadAudio(f)}catch(err){status('Could not decode this audio file: '+err.message,'bad')}}};
 $('imgFile').onchange=async e=>{const f=e.target.files[0];if(f){try{await loadImage(f)}catch(err){status('Could not open this image: '+err.message,'bad')}}};
-const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','aHead','aCap','aCred','oCred','yAll','anim','cutOn','minPause','keepPause','keepIn','keepOut','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
+const SAVED=['format','ratio','imgW','imgH','imgY','zoom','cropX','cropY','sHead','sCap','sCred','yHead','yCap','yCred','aHead','aCap','aCred','oCred','yAll','capAnim','cutOn','minPause','keepPause','keepIn','keepOut','cBg','cHead','cInk','cCred','cPaint','heading','credit','trim','vq'];
 const STORE='captionStudio';
 function save(){ try{localStorage.setItem(STORE,JSON.stringify({v:Object.fromEntries(SAVED.map(i=>[i,$(i).value])),marks:S.marks}))}catch(e){} }
 function restore(){ try{const d=JSON.parse(localStorage.getItem(STORE));if(!d)return;SAVED.forEach(i=>{if(d.v[i]!=null)$(i).value=d.v[i]});S.marks=d.marks||{}}catch(e){} }
