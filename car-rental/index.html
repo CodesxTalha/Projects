@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Safar Rent a Car — Lahore</title>
+<title>Car Rental</title>
 <style>
 :root{--ink:#14201c;--mut:#5f6e68;--bg:#f6f5f1;--card:#fff;--line:#e3e1da;--brand:#0f5c46;--brand2:#0a4534;--accent:#f2b33d}
 *{box-sizing:border-box;margin:0}
@@ -14,7 +14,7 @@ img{display:block;max-width:100%}
 .wrap{max-width:1140px;margin:auto;padding:0 20px}
 header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 header .wrap{display:flex;justify-content:space-between;align-items:center;height:64px}
-.logo{font-weight:800;font-size:1.25rem;color:var(--brand)}.logo b{color:var(--accent)}
+.logo{font-weight:800;font-size:1.25rem;color:var(--brand)}
 nav a{margin-left:22px;font-weight:600;color:var(--mut)}nav a:hover{color:var(--brand)}
 .btn{display:inline-block;background:var(--brand);color:#fff;border:2px solid var(--brand);border-radius:10px;padding:12px 22px;font:700 1rem system-ui,sans-serif;cursor:pointer;text-align:center}
 .btn:hover{background:var(--brand2)}
@@ -75,14 +75,14 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mut);font-siz
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#/">Safar<b>.</b> Rent a Car</a>
+  <a class="logo" href="#/">Car Rental</a>
   <nav aria-label="Main"><a href="#/">Home</a><a href="#/cars">Cars</a></nav>
 </div></header>
 
 <main class="wrap">
   <section class="view" id="v-home">
     <div class="hero">
-      <h1>Rent a car in Lahore.</h1>
+      <h1>Rent a car.</h1>
       <p>Self-drive or with a driver, from Rs 4,000 a day.</p>
       <a class="btn" href="#/cars">See cars</a>
       <img id="heroImg" alt="Toyota Fortuner available for rent">
@@ -96,7 +96,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mut);font-siz
 
   <section class="view" id="v-cars" hidden>
     <h2>Our cars</h2>
-    <p class="mut">Daily rates within Lahore, without driver and fuel.</p>
+    <p class="mut">Daily rates within the city, without driver and fuel.</p>
     <div class="chips" id="chips"></div>
     <div class="grid" id="avail"></div>
     <div id="naWrap"><h2 style="margin-top:44px">Currently unavailable</h2><p class="mut">Out on rent. Check back soon.</p><div class="grid" id="unavail"></div></div>
@@ -113,7 +113,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mut);font-siz
 
         <div class="step">
           <label>Where do you want to go?<select name="area" required></select></label>
-          <label>Destination / route<input name="route" required maxlength="100" placeholder="e.g. DHA to Murree and back"></label>
+          <label>Destination / route<input name="route" required maxlength="100" placeholder="e.g. Airport to city and back"></label>
           <div class="row">
             <label>Pickup date<input type="date" name="date" required></label>
             <label>Pickup time<input type="time" name="time" required value="10:00"></label>
@@ -154,7 +154,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mut);font-siz
   </section>
 </main>
 
-<footer><div class="wrap">Safar Rent a Car · Lahore · Demo website. Prices and availability are samples; car photos from PakWheels, for demonstration only.</div></footer>
+<footer><div class="wrap">Demo website with sample prices and availability.</div></footer>
 
 <script>
 "use strict";
@@ -184,9 +184,9 @@ const CARS = [
 
 // area: label, rate multiplier, outstation (driver night charge)
 const AREAS = {
-  city:  ["Within Lahore", 1, false],
-  inter: ["Another city (Islamabad, Faisalabad, Multan…)", 1.2, true],
-  north: ["Northern areas (Murree, Swat, Naran, Hunza…)", 1.5, true]
+  city:  ["Within city", 1, false],
+  inter: ["Another city", 1.2, true],
+  north: ["Northern areas", 1.5, true]
 };
 
 const $ = s => document.querySelector(s);
