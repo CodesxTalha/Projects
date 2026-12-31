@@ -314,7 +314,7 @@ vec4 C1(vec2 c){return mix(texture(ca,c),texture(cb,c),cf);}
 void main(){
   vec2 uv=gl_FragCoord.xy/R;vec2 p=vec2((uv.x-.5)*asp,uv.y);vec3 v=ray(uv);vec3 c;float el=max(v.y,0.);
   float wet=max(rain,snow),over=smoothstep(.6,.95,cover);
-  vec3 grey=vec3(.95,.99,1.04)*dot(amb,vec3(.3,.5,.2))*over*.72*(1.-.42*rain);
+  vec3 grey=mix(vec3(.95,.99,1.04),vec3(.72,1.,1.5),night)*dot(amb,vec3(.3,.5,.2))*over*.72*(1.-.42*rain);
   vec3 hc=texture(sky,vec2(uv.x,.03)).rgb*(1.-over)+grey+night*vec3(.0022,.003,.0055)*1.4;
   float hazK=max(.3+.5*wet,smoothstep(.75,.95,cover)*.96),hazE=mix(22.,7.,wet);
   if(uv.y>=hz){
@@ -422,9 +422,9 @@ function screenPos(o,f){                                               // screen
 }
 function lightOf(s){
   const moonUp=s.a<-5&&s.b.moon.alt>0,kd=moonUp?smooth(-5,-9,s.a)*s.lit*smooth(0,8,s.b.moon.alt)*.045:0;
-  const key=moonUp?[.75*kd,.86*kd,1.05*kd]:s.sun,glow=s.night*(.35+s.cover)*.0022,amb=s.amb.map((x,i)=>x+glow*[1.1,1,.98][i]+kd*.05*[.6,.8,1.2][i]);
+  const key=moonUp?[.75*kd,.86*kd,1.05*kd]:s.sun,glow=s.night*(.3+s.cover*s.cover*8)*.0022,amb=s.amb.map((x,i)=>x+glow*[.72,1,1.5][i]+kd*.05*[.6,.8,1.2][i]);
   const ov=smooth(.7,1,s.cover),wet=Math.max(s.rain,s.snow*.5),g=amb[0]*.3+amb[1]*.5+amb[2]*.2,des=.72*smooth(.5,1,s.cover);
-  return{moonUp,key,amb,cdir:key.map(x=>x*lerp(1,.34,ov)*(1-.45*wet)),camb:amb.map((x,i)=>lerp(x,g*[.93,.99,1.06][i],des)*lerp(1,.78,ov)*(1-.42*wet)),
+  return{moonUp,key,amb,cdir:key.map(x=>x*lerp(1,.34,ov)*(1-.45*wet)),camb:amb.map((x,i)=>lerp(x,g*lerp([.93,.99,1.06][i],[.72,1,1.5][i],s.night),des)*lerp(1,.78,ov)*(1-.42*wet)),
     sunP:screenPos(s.b.sun,s.sunF),moonP:screenPos(s.b.moon,.5+s.b.moon.H/(2*Math.PI))};
 }
 let lutKey='';
@@ -493,7 +493,10 @@ function workerSrc(){
         const k=Math.exp(-(((ws>0?ds/ws:t0)/mx(26,15,wet))**1.4));R*=k;G*=k;Tr=1-(1-Tr)*k}
       if(thick){const x=(vx/(vy+.07)*1.3+wind[0])*.045,y=(vz/(vy+.07)*1.3+wind[1])*.07,n=sm(.3,.7,S(F,x,y,.2)*.6+S(F,x*2.3+.4,y*2.3+.4,.5)*.28+S(F,x*5.1,y*5.1,.8)*.12),k=thick*sm(.004,.03,vy)*.8;R=mx(R,R*.6,k);G=mx(G,G+mx(.34,.98,n)*mx(1,.8,vy)*Tr,k);Tr=mx(Tr,0,k)}
       const o=(j*w+i)*3;out[o]=R*20;out[o+1]=G;out[o+2]=Tr}
-    postMessage(out,[out.buffer]);
+    // soften the sampling grain: a 3x3 tent
+    const o2=new Float32Array(out.length),K=[1,2,1];
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){let r=0,g=0,t=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const q=(Math.min(h-1,Math.max(0,j+b))*w+Math.min(w-1,Math.max(0,i+a)))*3,k=K[a+1]*K[b+1];r+=out[q]*k;g+=out[q+1]*k;t+=out[q+2]*k}const q=(j*w+i)*3;o2[q]=r/16;o2[q+1]=g/16;o2[q+2]=t/16}
+    postMessage(o2,[o2.buffer]);
   };
 }
 // the atmosphere on the CPU, same physics as the shader, on a tiny grid
@@ -528,7 +531,7 @@ function paintCPU({s,L,T,busy,vw,vh,horizon,flash}){
       const dx=(i/w-sxp)*asp,dy=j/h-syp,d2=dx*dx+dy*dy,sd=Math.sqrt(d2),ef=sd<1.2?Math.exp(-sd*4):0,gl=(sd<.03?60*(1-smooth(.014,.03,sd))*smooth(.12,.85,A):0)+.006/(d2+.0008)+ef*ef*.35,g2=thru*(ef*.14+.0014/(d2+.0022));
       const w0=(1-tx)*(1-ty),w1=tx*(1-ty),w2=(1-tx)*ty,w3=tx*ty;
       for(let k=0;k<3;k++){const a=G[g0+k]*w0+G[g0+3+k]*w1+G[g0+AW*3+k]*w2+G[g0+AW*3+3+k]*w3,hb=G[((AH-1)*AW+x0)*3+k];
-        let v=(a+N*[.0012,.002,.0046][k]+s.sun[k]*gl)*A+L.cdir[k]*D+L.camb[k]*S+s.sun[k]*g2+fl*(1-A)*.5;v=lerp(v,hb*(1-over)+gr+N*.004,haz);if(s.fog>.01)v=lerp(v,fogC[k],s.fog*.85);sky[o+k]=v}}}
+        let v=(a+N*[.0012,.002,.0046][k]+s.sun[k]*gl)*A+L.cdir[k]*D+L.camb[k]*S+s.sun[k]*g2+fl*(1-A)*.5;v=lerp(v,hb*(1-over)+gr*(.95+k*.045+N*(k-.8)*.3)+N*(.003+k*.0022),haz);if(s.fog>.01)v=lerp(v,fogC[k],s.fog*.85);sky[o+k]=v}}}
   if(!same&&N>.05)for(const[a,b,m,t]of c.stars){const i=a*w|0,j=b*H|0,o=(j*w+i)*3,cx=(((j/H*sh|0)*sw)+(i/w*sw|0))*3,A=(now?now[cx+2]:1)*N*(1-s.fog)*(.008+m*.12)*(1-.3*Math.sin(T*(2+t*4)+t*50));for(let k=0;k<3;k++)sky[o+k]+=A}
   if(!same&&s.b.moon.alt>0){const r=.03,an=s.b.phase*2*Math.PI;for(let j=Math.max(0,(myp-r)*h|0);j<=Math.min(H,(myp+r)*h+1);j++)for(let i=Math.max(0,(mxp-r/asp)*w|0);i<=Math.min(w-1,(mxp+r/asp)*w+1);i++){const x=(i/w-mxp)*asp/r,y=(myp-j/h)/r,q=x*x+y*y;if(q<1){const l=Math.max(0,x*Math.sin(an)-Math.sqrt(1-q)*Math.cos(an)),cx=(((Math.min(j/H,.99)*sh|0)*sw)+(i/w*sw|0))*3,A=now?now[cx+2]:1;for(let k=0;k<3;k++)sky[(j*w+i)*3+k]+=[1,.96,.9][k]*l*A*lerp(.3,.13,N)*(1-s.fog)}}}
   if(!same)for(let j=0;j<H;j++)for(let i=0,a=j*w*3,b=j*w*4;i<w;i++,a+=3,b+=4){px[b]=tone(sky[a]*E[0]);px[b+1]=tone(sky[a+1]*E[1]);px[b+2]=tone(sky[a+2]*E[2])}
