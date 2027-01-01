@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&display=swap" rel="stylesheet">
 <style>
-:root{--ground:#fcfdff;--ink:#0b0f18;--soft:rgba(11,15,24,.62);--hair:rgba(11,15,24,.1);--wash:rgba(11,15,24,.06);--card:rgba(255,255,255,.94);--red:#e5383b;--blue:#1f78e6;
+:root{--ground:#fcfdff;--ink:#0b0f18;--soft:rgba(11,15,24,.62);--hair:rgba(11,15,24,.1);--wash:rgba(11,15,24,.06);--card:rgba(255,255,255,.94);--pill:rgba(255,255,255,.72);--red:#e5383b;--blue:#1f78e6;
   --ease:cubic-bezier(.22,.8,.24,1);--pad:max(clamp(22px,5vw,84px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));color-scheme:light}
-:root.night{--ground:#07090f;--ink:#f6f3ea;--soft:rgba(246,243,234,.64);--hair:rgba(255,255,255,.12);--wash:rgba(255,255,255,.09);--card:rgba(22,26,37,.95);--red:#ff5a52;--blue:#72b5ff;color-scheme:dark}
+:root.night{--ground:#07090f;--ink:#f6f3ea;--soft:rgba(246,243,234,.64);--hair:rgba(255,255,255,.12);--wash:rgba(255,255,255,.09);--card:rgba(22,26,37,.95);--pill:rgba(255,255,255,.1);--red:#ff5a52;--blue:#72b5ff;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--ground)}
 body{margin:0;color:var(--ink);font:400 16px/1.4 "Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
@@ -44,7 +44,7 @@ h1 .d{position:relative;display:inline-block}
 #line{font-size:clamp(20px,1.75vw,27px);line-height:1.25;font-weight:500;letter-spacing:-.022em;max-width:34ch}
 #cond{transition:color .2s .19s}#say{font-weight:400;color:var(--soft);min-height:1.25em;transition:opacity .35s,color .2s .19s}#say.off{opacity:0}
 #say span span{display:inline-block;white-space:pre}
-#more{width:76px;height:52px;border-radius:26px;display:grid;place-items:center;background:var(--card);box-shadow:0 6px 24px rgba(10,20,50,.1);transition:background .7s,color .2s .19s,transform .4s var(--ease)}
+#more{width:76px;height:52px;border-radius:26px;display:grid;place-items:center;background:var(--pill);transition:background .7s,color .2s .19s,transform .4s var(--ease)}
 #more:hover{transform:translateX(3px)}#more:active{transform:scale(.95)}
 #more svg{transition:transform .5s var(--ease)}#more[aria-expanded=true] svg{transform:rotate(-90deg)}
 #facts{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:clamp(20px,3.6vh,36px);color:var(--soft);font-size:15px;transition:color .2s .19s}
@@ -224,18 +224,28 @@ const TAU=Math.PI*2,rng=r=>()=>(r=r*16807%2147483647)/2147483647;
 // a dense field of faint stars drawn once, plus bright ones that twinkle
 const STARS=(()=>{const f=rng(77);return Array.from({length:70},()=>[f(),f()**1.2*.64,f()**4,f(),f()])})();
 const field=(()=>{const c=off(1400,700),g=c.getContext('2d'),f=rng(5);for(let i=0;i<1500;i++){const x=f()*1400,y=f()*700,band=Math.exp(-((((y-560+x*.42)%700)/110)**2)),k=f()**5*(.75+band*.5)+.10+band*.12,t=f();g.fillStyle=`rgba(${t<.2?'255,226,196':t<.5?'205,220,255':'255,255,255'},${Math.min(1,k)})`;const r=.5+f()**6*.9;g.fillRect(x,y,r,r)}return c})();
-// the sun as a camera sees it: a burnt-out core, bloom, and uneven rays
-function burst(tint){
-  const N=420,c=off(N),g=c.getContext('2d'),m=g.createImageData(N,N),d=m.data,f=rng(41);
-  const rays=Array.from({length:14},(_,i)=>{const a=i/14*TAU+(f()-.5)*.3;return[Math.cos(a),Math.sin(a),i%2?.18+f()*.16:.34+f()*.15,i%2?.25+f()*.2:.5+f()*.3]});
+// Sunlight the way a lens records it: brightness falls off smoothly with distance and is then exposed like film,
+// so the core burns out to white and melts into haze. There is no outline. Streaks are irregular and faint.
+function burst(core,tint){
+  const N=560,c=off(N),g=c.getContext('2d'),m=g.createImageData(N,N),d=m.data;
   for(let j=0,o=0;j<N;j++)for(let i=0;i<N;i++,o+=4){
-    const x=(i+.5)/N-.5,y=(j+.5)/N-.5,r=Math.hypot(x,y),end=clamp(1-r*2);let v=.95/(1+(r/.036)**2.600)+.16/(1+(r/.11)**2);
-    for(const[a,b,L,A]of rays){const l=x*a+y*b;if(l<=0||l>=L)continue;const q=1-l/L,wd=.0030+.012*q*q;v+=.72*A*q*q*Math.exp(-(((x*b-y*a)/wd)**2))*smooth(.008,.04,l)}
-    const k=clamp(v);d[o]=255;d[o+1]=lerp(tint[0],255,k*k);d[o+2]=lerp(tint[1],252,k*k);d[o+3]=255*k*smooth(0,.35,end)}
+    const x=(i+.5)/N*2-1,y=(j+.5)/N*2-1,r=Math.hypot(x,y);if(r>=1)continue;
+    const cx=x/(r||1),cy=y/(r||1),f=nz(cx*.9+.37,cy*.9+.11),f2=nz(cx*2.700+.1,cy*2.700+.6),ray=smooth(.5,.95,f)*1.500+smooth(.52,.95,f2)*.9;
+    let I=core*(9*Math.exp(-((r/.050)**2))+1.500/(1+(r/.062)**2)**1.500)+.34*Math.exp(-r/.20)+.10*Math.exp(-r/.5);
+    I+=(1-core)*(1.300*Math.exp(-((r/.11)**2))+.75/(1+(r/.13)**2)**1.300);I+=core*ray*.30*Math.exp(-r/.13)*smooth(.02,.10,r);I*=smooth(1,.45,r);
+    const k=1-Math.exp(-I),hot=clamp(k*1.150)**2;d[o]=255;d[o+1]=lerp(tint[0],255,hot*core);d[o+2]=lerp(tint[1],250,hot*core);d[o+3]=255*k}
   g.putImageData(m,0,0);return c}
-const DAYSUN=burst([236,208]),LOWSUN=burst([176,96]);
-// distance from the sun, size, strength, tint
-const GHOST=[[.34,.016,.34,[205,205,255]],[.62,.026,.20,[200,222,255]],[.92,.040,.17,[205,226,255]],[1.140,.021,.18,[180,220,236]],[1.620,.018,.16,[190,215,255]],[1.860,.022,.13,[180,215,255]],[2.120,.034,.15,[190,222,255]]];
+const DAYSUN=burst(1,[243,224]),LOWSUN=burst(0,[150,58]);
+// the setting sun: a solid disc, redder toward the horizon, swallowed from below by the haze it sinks into
+const SN=200,discC=off(SN),dg=discC.getContext('2d');
+function disc(X,Y,r,a,hz,soft){
+  const q=SN/2/(r*1.400),low=1-smooth(-.5,7,a),c=SN/2;dg.globalCompositeOperation='source-over';dg.clearRect(0,0,SN,SN);
+  const top=mix([255,253,238],[255,226,172],low),bot=mix([255,244,206],[255,168,98],low),g=dg.createLinearGradient(0,c-r*q,0,c+r*q);g.addColorStop(0,rgb(top));g.addColorStop(.45,rgb(mix(top,bot,.25)));g.addColorStop(1,rgb(bot));
+  dg.fillStyle=g;dg.fillRect(0,0,SN,SN);
+  const e=dg.createRadialGradient(c,c,r*q*.6,c,c,r*q);e.addColorStop(0,'rgba(255,120,40,0)');e.addColorStop(1,`rgba(255,120,40,${.10+.22*low})`);dg.globalCompositeOperation='source-atop';dg.fillStyle=e;dg.fillRect(0,0,SN,SN);
+  const f=dg.createRadialGradient(c,c,r*q*.72,c,c,r*q*1.300);for(let i=0;i<=6;i++)f.addColorStop(i/6,`rgba(0,0,0,${1-smooth(0,1,i/6)})`);dg.globalCompositeOperation='destination-in';dg.fillStyle=f;dg.fillRect(0,0,SN,SN);
+  const y=v=>c+(v-Y)*q,m=dg.createLinearGradient(0,y(hz-soft),0,y(hz));for(const[t,k]of[[0,1],[.45,.86],[.8,.32],[1,0]])m.addColorStop(t,`rgba(0,0,0,${k})`);dg.globalCompositeOperation='destination-in';dg.fillStyle=m;dg.fillRect(0,0,SN,SN);
+  cx.imageSmoothingQuality='high';cx.drawImage(discC,X-c/q,Y-c/q,SN/q,SN/q);cx.imageSmoothingQuality='low'}
 // 42 degrees of primary bow, a fainter reversed one outside it, and a brighter sky within
 let bowImg=null;
 function makeBow(){
@@ -277,23 +287,23 @@ function paintMoon(E,ang,low){         // E: elongation, ang: direction of the s
 
 function size(){
   const r=$('app').getBoundingClientRect();vw=r.width;vh=r.height;const q=Math.min(devicePixelRatio||1,(lite?760:1280)/Math.max(vw,vh));
-  cv.width=Math.round(vw*q);cv.height=Math.round(vh*q);bg.width=240;bg.height=Math.ceil(240*vh/vw*Math.min(1,edge+.05));
+  cv.width=Math.round(vw*q);cv.height=Math.round(vh*q);bg.width=240;bg.height=Math.ceil(240*vh/vw*Math.min(1,edge+.07));
   const w=Math.round((vw>vh?460:270)*(lite?.66:1)),h=Math.round(w*vh*.74/vw);cc.width=w;cc.height=h;img=cg.createImageData(w,h);
   const L=(w+PAD*2)*h*2;FA=new Float32Array(L);FB=new Float32Array(L);FC=new Float32Array(L);row=0;fd=dA=dB=drift;rows(FA,0,h);FB.set(FA);
   const fq=Math.min(devicePixelRatio||1,1.500);fall.width=Math.round(vw*fq);fall.height=Math.round(vh*.74*fq);
   if(frame.s)draw(frame.s);
 }
 const across=H=>.5+.36*Math.sin(clamp(H/1.750,-1,1)*Math.PI/2)*(place?.lat<0?-1:1);
-const sunXY=s=>[across(s.b.sun.H),edge-.115-Math.sin(s.a*rad)*.42/Math.max(.5,Math.sin(peak*rad))];
+const sunXY=s=>[across(s.b.sun.H),edge-.135-Math.sin(s.a*rad)*.42/Math.max(.5,Math.sin(peak*rad))];
 const bg=off(1),bx=bg.getContext('2d',{alpha:false});
 function glow(c,x,y,r,col,a){const g=c.createRadialGradient(x,y,0,x,y,r);for(let i=0;i<=6;i++){const t=i/6;g.addColorStop(t,rgb(col,a*(1-t)**2.600))}c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
 function draw(s){
-  const w=cv.width,h=cv.height,H=Math.ceil(h*Math.min(1,edge+.05)),p=paint(s),[z,m,l]=p.c;clock=performance.now()/1000;
-  const[sx,sy]=sunXY(s),X=sx*w,Y=sy*h,u=Math.min(w,h),vis=smooth(-7,-.5,s.a)*(1-p.grey*.96)*(1-s.fog*.7),hi=smooth(3,17,s.a),night=1-smooth(-12,-5,s.a);
-  const M=s.b.moon,E=s.b.phase*TAU,mk=smooth(-1,3,M.alt)*lerp(.5,1,smooth(8,-7,s.a))*smooth(.03,.12,.5-Math.abs(s.b.phase-.5))*(1-p.grey)*(1-s.fog*.8),mx=mk>.01?across(M.H):-9,my=edge-.12-Math.sin(M.alt*rad)*.42,ml=mk*(.5-.5*Math.cos(E))*night;
+  const w=cv.width,h=cv.height,H=Math.ceil(h*Math.min(1,edge+.07)),p=paint(s),[z,m,l]=p.c;clock=performance.now()/1000;
+  const[sx,sy]=sunXY(s),X=sx*w,Y=sy*h,u=Math.min(w,h),open=(1-p.grey*.96)*(1-s.fog*.7),vis=s.a>-6?open:0,dusk=smooth(-9,-.5,s.a)*open,hi=smooth(5,19,s.a),hz=h*(edge-.15),rs=u*.040,up=clamp((hz-Y+rs)/(rs*2)),night=1-smooth(-12,-5,s.a);
+  const M=s.b.moon,E=s.b.phase*TAU,mk=smooth(-1,3,M.alt)*lerp(.34,1,smooth(4,-8,s.a))*smooth(.03,.12,.5-Math.abs(s.b.phase-.5))*(1-p.grey)*(1-s.fog*.8),mx=mk>.01?across(M.H):-9,my=edge-.12-Math.sin(M.alt*rad)*.42,ml=mk*(.5-.5*Math.cos(E))*night;
   {const q=bg.width/w,W=bg.width,B=bg.height,U=u*q,hh=h*q;let g=bx.createLinearGradient(0,0,0,hh*edge);g.addColorStop(0,rgb(z));g.addColorStop(.55,rgb(m));g.addColorStop(1,rgb(l));bx.fillStyle=g;bx.fillRect(0,0,W,B);
     g=bx.createLinearGradient(0,0,0,hh*.2);g.addColorStop(0,`rgba(10,24,54,${.26*(1-(frame.n??0)*.7)})`);g.addColorStop(1,'rgba(10,24,54,0)');bx.fillStyle=g;bx.fillRect(0,0,W,hh*.2);   // keeps the header readable
-    if(vis>.01){glow(bx,X*q,Y*q,U*1.250,mix([255,176,104],[206,220,232],hi),.50*vis);glow(bx,X*q,Y*q,U*.40,mix([255,206,136],[250,248,240],hi),.50*vis)}
+    if(dusk>.01){const gy=Math.min(Y,hz)*q,late=smooth(3,-4,s.a);glow(bx,X*q,gy,U*1.300,mix(mix([255,164,88],[238,92,58],late),[206,220,232],hi),.52*dusk);glow(bx,X*q,gy,U*.50,mix(mix([255,190,104],[250,120,66],late),[244,246,244],hi),lerp(.62,.34,hi)*dusk)}
     if(ml>.01){glow(bx,mx*W,my*hh,U*.62,[104,128,184],.24*ml);glow(bx,mx*W,my*hh,U*.15,[176,192,226],.34*ml)}
     cx.drawImage(bg,0,0,W,B,0,0,w,H)}
   if(night>.02){                       // stars wheel across with the hours
@@ -302,27 +312,22 @@ function draw(s){
   // moon
   if(mk>.01){
     const S=s.b.sun,A=M.alt*rad,B=S.alt*rad,dz=S.az-M.az,chi=Math.atan2(Math.cos(B)*Math.sin(dz),Math.sin(B)*Math.cos(A)-Math.cos(B)*Math.sin(A)*Math.cos(dz)),la=clamp(place?.lat??25,-89,89)*rad,tilt=Math.atan2(Math.sin(M.H),Math.tan(la)*Math.cos(M.dec)-Math.sin(M.dec)*Math.cos(M.H));
-    const r=u*.05,x=mx*w,y=my*h;paintMoon(E,chi-tilt,smooth(16,2,M.alt));
+    const r=u*.05,x=mx*w,y=my*h;paintMoon(E,chi-tilt,Math.max(smooth(16,2,M.alt),smooth(-6,4,s.a)*.9));
     cx.globalCompositeOperation='lighter';cx.globalAlpha=mk;cx.save();cx.translate(x,y);cx.rotate(tilt);cx.imageSmoothingQuality='high';cx.drawImage(moonC,-r,-r,r*2,r*2);cx.restore();cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   // light around the sun, and the disc itself behind the clouds
-  if(vis>.01){
-    
-    const r=u*lerp(.047,.030,hi),c=mix([255,226,164],[255,255,252],hi),d=cx.createRadialGradient(X,Y,0,X,Y,r*1.250);d.addColorStop(0,rgb(mix(c,[255,255,250],.6),vis));d.addColorStop(.72,rgb(c,vis));d.addColorStop(.84,rgb(c,.6*vis));d.addColorStop(1,rgb(c,0));cx.fillStyle=d;cx.fillRect(X-r*2,Y-r*2,r*4,r*4)}
   const bow=bowAt(W?skyPos:0,s)*smooth(.10,.2,Math.abs(sx-.5));
   if(bow>.01){bowImg||(bowImg=makeBow());const R=Math.min(Math.max(w*.95,h*edge*.88),h*edge*1.220),bx=w*(.5-(sx-.5)*.95),by=h*(edge-.02)+R*.72*s.a/42;cx.globalAlpha=bow;cx.drawImage(bowImg,bx-R,by-R,R*2,R*2*bowImg.height/bowImg.width);cx.globalAlpha=1}
-  if(clouds(s,p,sx,sy,mx,my,ml))cx.drawImage(cc,0,0,w,h*.74);
-  // glare happens in the lens, so it sits over the clouds and fades when one covers the sun
-  const k=vis*(1-occ*.92);
-  if(k>.01){
-    cx.globalCompositeOperation='screen';const R=u*lerp(.30,.40,hi)*(1+.012*Math.sin(clock*.9)),rot=.03*Math.sin(clock*.23)+(sx-.5)*.5;
-    cx.save();cx.translate(X,Y);cx.rotate(rot);if(hi<.99){cx.globalAlpha=k*(1-hi)*.75;cx.drawImage(LOWSUN,-R,-R,R*2,R*2)}if(hi>.01){cx.globalAlpha=k*hi;cx.drawImage(DAYSUN,-R,-R,R*2,R*2)}cx.restore();cx.globalAlpha=1;
-    const q=k*hi*(1-smooth(.3,.7,s.cover)*.6)*(1-bow);
-    if(q>.02){const L=u*.47,g=cx.createRadialGradient(X,Y,L*.74,X,Y,L);for(const[t,c,a]of[[0,[255,220,200],0],[.25,[240,176,150],.13],[.45,[226,214,140],.16],[.62,[130,214,160],.17],[.8,[110,170,235],.15],[1,[120,150,230],0]])g.addColorStop(t,rgb(c,a*q));cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,L,0,TAU);cx.moveTo(X+L*.74,Y);cx.arc(X,Y,L*.74,0,TAU,true);cx.fill()}
-    let gx=w*.60-X,gy=h*.40-Y;const gl=Math.hypot(gx,gy)||1,far=Math.max(gl,u*.30);gx*=far/gl;gy*=far/gl;
-    for(const[t,r,a,c]of GHOST){const x=X+gx*t,y=Y+gy*t,R=r*u,v=a*k*lerp(.12,1,hi)*(1-bow*.7),g=cx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,rgb(c,v*.55));g.addColorStop(.8,rgb(c,v*.8));g.addColorStop(.93,rgb(c,v*1.150));g.addColorStop(1,rgb(c,0));cx.fillStyle=g;cx.fillRect(x-R,y-R,R*2,R*2)}
-    cx.globalCompositeOperation='source-over'}
   if(s.fog>.01){cx.fillStyle=rgb(mix(l,m,.25),s.fog*.7);cx.fillRect(0,0,w,H)}
-  if(flash>.02){cx.fillStyle=`rgba(225,232,255,${flash*.55})`;cx.fillRect(0,0,w,h*edge)}
+  land(mix(mix([252,253,255],l,.15*p.day),[255,216,200],p.warm*.72*(1-p.grey)));
+  const R0=u*.60*(1+.004*Math.sin(clock*.7));
+  if(vis>.01){if(hi<1&&up>0){cx.globalAlpha=vis*(1-hi);disc(X,Y,rs,s.a,hz,u*.045)}if(hi>0){cx.globalAlpha=vis*hi;cx.drawImage(DAYSUN,X-R0,Y-R0,R0*2,R0*2)}cx.globalAlpha=1}
+  const cloudy=clouds(s,p,sx,sy,mx,my,ml);if(cloudy)cx.drawImage(cc,0,0,w,h*.74);
+  // glare is made in the lens, so some of it spills over the clouds, and it dies when one covers the sun
+  const k=vis*(1-occ*.95);
+  if(k>.01){
+    cx.globalCompositeOperation='screen';if(hi<1&&up>0){cx.globalAlpha=k*(1-hi)*smooth(0,.8,up)*.95;cx.drawImage(LOWSUN,X-R0,Y-R0,R0*2,R0*2)}
+    if(hi>0&&cloudy){cx.globalAlpha=k*hi*.45;cx.drawImage(DAYSUN,X-R0,Y-R0,R0*2,R0*2)}cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
+  if(flash>.02){const g=cx.createLinearGradient(0,0,0,h*edge);g.addColorStop(0,`rgba(225,232,255,${flash*.5})`);g.addColorStop(1,'rgba(225,232,255,0)');cx.fillStyle=g;cx.fillRect(0,0,w,h*edge)}
 }
 /* clouds: the shapes are worked out a few rows at a time and blended, the light on them every frame */
 let drift=0,flash=0,nextFlash=0,FA,FB,FC,row=0,fd=0,dA=0,dB=0;   // dA, dB: where the wind was when each shape was made
@@ -331,22 +336,22 @@ function rows(F,a,b){
   const w=cc.width,h=cc.height,asp=vw/vh;
   for(let j=a,o=a*(w+PAD*2)*2;j<b;j++){const y=j/h*.74,k=1/(1.180-y*1.020),qy=k*1.150;
     for(let i=-PAD;i<w+PAD;i++,o+=2){
-      const qx=(i/w-.5)*asp*k*.62+fd,wp=nz(qx*.6+.3,qy*.6-fd*.3)-.5,X=qx+wp*.16,Y=qy+wp*.12,b0=nz(X*.72,Y*.80),d0=nz(X*2.300+.4,Y*2.500+fd*.2),e0=nz(X*6.100,Y*6.700);
-      F[o]=b0*.70+d0*.23+e0*.07;F[o+1]=(b0-nz(X*.72,Y*.80-.05))*.8+(d0-nz(X*2.300+.4,Y*2.500+fd*.2-.05))*.30+(e0-.5)*.05}}}
+      const qx=(i/w-.5)*asp*k*.62+fd,wp=nz(qx*.6+.3,qy*.6-fd*.3)-.5,X=qx+wp*.16,Y=qy+wp*.12,b0=nz(X*.72,Y*.80),d0=nz(X*2.300+.4,Y*2.500+fd*.2);
+      F[o]=b0*.80+d0*.20;F[o+1]=(b0-nz(X*.72,Y*.80-.05))*.8+(d0-nz(X*2.300+.4,Y*2.500+fd*.2-.05))*.30}}}
 function clouds(s,p,sx,sy,mx,my,ml){
   const cov=s.cover,vis=smooth(.03,.16,cov);if(!img||vis<=0){occ*=.9;return false}
-  const w=cc.width,h=cc.height,d=img.data,asp=vw/vh,th=lerp(.70,.10,Math.pow(cov,.8)),sheet=smooth(.7,1,cov),step=Math.ceil(h/12);
+  const w=cc.width,h=cc.height,d=img.data,asp=vw/vh,th=lerp(.66,.10,Math.pow(cov,.8)),sheet=smooth(.7,1,cov),step=Math.ceil(h/12);
   rows(FC,row,Math.min(h,row+step));row+=step;let t=Math.min(1,row/h);
-  const day=p.day,lit=p.lit,dim=p.dim,al=lerp(.70,.97,day)*vis,sunUp=smooth(-6,2,s.a)*(1-sheet*.85),wd=lerp(.24,.42,sheet),iw=1/wd,ks=smooth(-2,12,s.a);
+  const day=p.day,lit=p.lit,dim=p.dim,al=lerp(.62,lerp(.84,.97,sheet),day)*vis*(1-s.fog*.7),sunUp=smooth(-6,2,s.a)*(1-sheet*.85),wd=lerp(.40,.46,sheet),iw=1/wd,ks=smooth(-2,12,s.a);
   for(let j=0,o=0;j<h;j++){
     const y=j/h*.74,slide=w*(1.180-y*1.020)/(asp*.62),a0=clamp((drift-dA)*slide,-PAD,PAD-2),b0=clamp((drift-dB)*slide,-PAD,PAD-2),a1=Math.floor(a0),b1=Math.floor(b0),fa=a0-a1,fb=b0-b1,base=(j*(w+PAD*2)+PAD)*2;let qa=base+a1*2,qb=base+b1*2;
-    const fade=1-smooth(edge-.17,edge+.015,y),top=1-(1-smooth(0,.24,y))*(.30+.12*p.grey)*day;
+    const fade=1-smooth(edge-.30,edge-.03,y),top=1-(1-smooth(0,.24,y))*(.30+.12*p.grey)*day;
     for(let i=0;i<w;i++,o+=4,qa+=2,qb+=2){
       if(fade<=0){d[o+3]=0;continue}
       const nA=FA[qa]+(FA[qa+2]-FA[qa])*fa,n=nA+(FB[qb]+(FB[qb+2]-FB[qb])*fb-nA)*t;let a=(n-th)*iw;if(a<=0&&!sheet){d[o+3]=0;continue}a=a<0?0:a>1?1:a;const thick=a;a=a*a*(3-2*a);if(sheet)a+=(.93+.07*a-a)*sheet;
       const x=i/w,sA=FA[qa+1]+(FA[qa+3]-FA[qa+1])*fa,sh=sA+(FB[qb+1]+(FB[qb+3]-FB[qb+1])*fb-sA)*t,dx=(x-sx)*asp,dy=y-sy,r2=dx*dx+dy*dy,nr=1/(1+r2*16),near=nr*nr*sunUp,ex=(x-mx)*asp,ey=y-my,mr=1/(1+(ex*ex+ey*ey)*22),moon=mr*mr*ml;
       // sunlit tops and thin edges are bright, thick undersides are cool and shaded
-      let v=.86-sh*2.600-thick*.20;v+=(.18+n*.75-v)*sheet;v+=near*(1-thick*.45)*.6;v=v<0?0:v>1?1:v;const e=near*(1-thick*.6)*(1-ks*.5);
+      let v=.90-sh*1.500-thick*.12;v+=(.18+n*.75-v)*sheet;v+=near*(1-thick*.45)*.6;v=v<0?0:v>1?1:v;const e=near*(1-thick*.6)*(1-ks*.5);
       d[o]=(dim[0]+(lit[0]-dim[0])*v+e*46+moon*120*(1.150-thick*.8))*top;d[o+1]=(dim[1]+(lit[1]-dim[1])*v+e*24+moon*126*(1.150-thick*.8))*top;d[o+2]=(dim[2]+(lit[2]-dim[2])*v+moon*128*(1.150-thick*.8))*top;d[o+3]=255*a*al*fade;
     }}
   const i=clamp(sx*w,0,w-1)|0,j=clamp(sy/.74*h,0,h-1)|0;occ=lerp(occ,d[(j*w+i)*4+3]/255,.25);
@@ -480,13 +485,13 @@ function frame(ms){
   drawFall(s,still.matches?0:dt);
   if(s.storm>.5&&!still.matches&&ms>nextFlash){flash=1;nextFlash=ms+5000+Math.random()*8000}flash=flash<.01?0:flash*Math.exp(-dt*6);
   const wait=moving||turning||flash||dirty?(lite&&!dirty?24:0):still.matches?1e9:lite?48:30;if(ms-drawn<wait)return;
-  if(!still.matches)drift+=Math.min(.25,(ms-drawn)/1000)*(.010+Math.min(s.wind,70)*.0005)*(moving?2:1);drawn=ms;dirty=false;draw(s);land();
+  if(!still.matches)drift+=Math.min(.25,(ms-drawn)/1000)*(.010+Math.min(s.wind,70)*.0005)*(moving?2:1);drawn=ms;dirty=false;draw(s);
 }
 // the sky melts into the page
-function land(){
-  const w=cv.width,h=cv.height,c=mix([252,253,255],[7,9,15],smooth(0,1,frame.n??0)),y=h*(edge-.2),g=cx.createLinearGradient(0,y,0,h*(edge+.04));
-  cx.globalAlpha=.014;cx.fillStyle=grain;cx.fillRect(0,0,w,h*edge);cx.globalAlpha=1;
-  for(let i=0;i<=8;i++){const t=i/8;g.addColorStop(t,rgb(c,t*t*(3-2*t)))}cx.fillStyle=g;cx.fillRect(0,y,w,h*.24);cx.fillStyle=rgb(c);cx.fillRect(0,Math.floor(h*(edge+.04)),w,h);
+function land(day){
+  const w=cv.width,h=cv.height,c=mix(day,[7,9,16],smooth(0,1,frame.n??0)),y=h*(edge-.34),b=h*(edge+.06),g=cx.createLinearGradient(0,y,0,b);
+  cx.globalAlpha=.008;cx.fillStyle=grain;cx.fillRect(0,0,w,h*edge);cx.globalAlpha=1;
+  for(let i=0;i<=12;i++){const t=i/12;g.addColorStop(t,rgb(c,t*t*t*(t*(t*6-15)+10)))}cx.fillStyle=g;cx.fillRect(0,y,w,b-y+1);cx.fillStyle=rgb(c);cx.fillRect(0,Math.floor(b),w,h);
 }
 function layout(){
   vw=$('app').clientWidth;const a=$('app').clientHeight||1,n=$('now').offsetHeight,t=$('temp').offsetTop+$('now').offsetTop;edge=vw<=760&&a>560?clamp(($('now').offsetTop+$('line').offsetTop+$('line').offsetHeight*1.250)/a,.42,.72):clamp((t+$('temp').offsetHeight*.55)/a,.42,.72);
