@@ -30,7 +30,7 @@ header button{pointer-events:auto}
 #open{display:flex;align-items:center;gap:10px;height:44px;font-size:20px;font-weight:500;letter-spacing:-.015em;max-width:100%}
 #place{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #open svg{opacity:.85;transition:transform .4s var(--ease)}#open:hover svg{transform:translateY(2px)}
-.tools{display:flex;gap:4px;margin-right:-12px}
+.tools{display:flex;gap:4px;margin-right:-14px}
 .tools button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:17px;font-weight:500;transition:background .3s}
 .tools button:hover{background:rgba(255,255,255,.18)}
 #note{position:absolute;left:var(--pad);top:calc(max(26px,env(safe-area-inset-top,0px)) + 44px);color:#fff;font-size:15px;max-width:min(40ch,calc(100% - 2*var(--pad)));transition:opacity .8s}
@@ -39,23 +39,25 @@ header button{pointer-events:auto}
 #now{position:absolute;inset:auto 0 0;padding:0 var(--pad) max(14px,env(safe-area-inset-bottom,0px));pointer-events:none}
 #now button,#track{pointer-events:auto}
 /* one row: how warm, what it is doing, the figures. Then one fine strip, edge to edge */
-.read{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:32px}
-h1{position:relative;display:flex;font-size:clamp(96px,20vh,184px);line-height:.76;font-weight:400;letter-spacing:-.065em;margin-left:-.05em;transition:color .2s .19s}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;align-items:last baseline;gap:32px}
+.temp{display:flex;align-items:baseline;font-size:clamp(96px,20vh,184px);line-height:.76;transition:color .2s .19s}
+#unit{position:relative;width:1.5em;margin-left:-1.5em;font-size:.28em;line-height:1;font-weight:400;text-align:center;letter-spacing:0;color:inherit}#unit::after{content:"";position:absolute;inset:-14px -12px}
+h1{position:relative;display:flex;font-size:1em;line-height:.76;font-weight:400;letter-spacing:-.065em;margin-left:-.05em;transition:color .2s .19s}
 h1 .d{position:relative;display:inline-block}
 #line{font-size:clamp(20px,1.6vw,25px);line-height:1.3;font-weight:500;letter-spacing:-.022em}
-#cond{transition:color .2s .19s}#cond span{font-weight:400}#cond i{font-style:normal;white-space:nowrap}#say{font-weight:400;font-size:17px;line-height:1.4;letter-spacing:-.01em;min-height:1.4em;transition:opacity .35s,color .2s .19s}#say.off{opacity:0}
+#cond{transition:color .2s .19s}#cond span{font-weight:400}#cond i{font-style:normal}#cond,#say{white-space:nowrap}#say{font-weight:400;font-size:17px;line-height:1.4;letter-spacing:-.01em;min-height:1.4em;transition:opacity .35s,color .2s .19s}#say.off{opacity:0}
 #say span span{display:inline-block;white-space:pre}
 #facts{display:flex;align-items:flex-end;gap:36px;font-size:15px;line-height:1.35;white-space:nowrap;transition:color .2s .19s}#facts span,#facts b{display:block}#facts b{font-weight:500;font-size:20px;letter-spacing:-.015em}#facts i{display:none}#facts em{font-style:normal}
 #track{height:132px;margin:clamp(16px,4vh,40px) calc(-1*var(--pad)) 0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#track:active{cursor:grabbing}#track:focus-visible{outline:0}
 #bars{display:block;width:100%;height:100%}
 .tools #back{display:block;width:auto;padding:0 14px;border-radius:22px;white-space:pre}.tools [hidden]{display:none}
 /* places: a short list that opens under the city's name */
-dialog{position:fixed;inset:auto;left:calc(var(--pad) - 18px);margin:0;border:0;padding:6px;width:min(380px,calc(100vw - 2*var(--pad) + 36px));max-height:calc(100dvh - var(--top,80px) - 12px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:24px;background:#fff;color:var(--ink);box-shadow:0 18px 60px rgba(8,16,40,.22);transform-origin:40px 0}
+dialog{position:fixed;inset:auto;left:calc(var(--pad) - 20px);margin:0;border:0;padding:6px;width:min(380px,calc(100vw - 2*var(--pad) + 36px));max-height:calc(100dvh - var(--top,80px) - 12px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:24px;background:#fff;color:var(--ink);box-shadow:0 18px 60px rgba(8,16,40,.22);transform-origin:40px 0}
 dialog::-webkit-scrollbar{display:none}:root.night dialog{background:#171b26}
 dialog::backdrop{background:transparent}
 dialog[open]{animation:drop .32s var(--ease)}@keyframes drop{from{opacity:0;transform:translateY(-8px) scale(.98)}}
 @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}}@keyframes fade{from{opacity:0}}
-.find{display:flex;align-items:center;padding:0 2px 0 14px}
+.find{display:flex;align-items:center;padding:0 2px 0 12px}
 .find input{flex:1;min-width:0;height:48px;background:none;border:0;outline:0;font-size:17px;letter-spacing:-.01em}.find input::placeholder{color:var(--soft)}
 .find button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}.find svg{width:13px;height:13px}
 .find button:hover,.opt:hover,.opt.on,.del:hover{background:var(--wash)}
@@ -67,12 +69,13 @@ dialog[open]{animation:drop .32s var(--ease)}@keyframes drop{from{opacity:0;tran
 @media(hover:hover){.del{opacity:0}.row:hover .del,.del:focus-visible{opacity:1}}
 .msg{padding:8px 14px 10px;font-size:15px;line-height:1.4}.src{padding:8px 14px 10px;color:var(--soft);font-size:13px}.src a{color:inherit}
 #now{transition:opacity .9s,transform 1.1s var(--ease)}body.wait #now{opacity:0;transform:translateY(16px)}
-@media(max-width:1000px) and (min-height:561px){.read{grid-template-columns:auto minmax(0,1fr);gap:22px 28px}#facts{grid-column:1/-1;justify-content:space-between;gap:10px}}
+@media(max-width:1280px){#facts em{display:none}}
+@media(max-width:1120px) and (min-height:561px){.read{grid-template-columns:auto minmax(0,1fr);gap:24px 32px}#facts{grid-column:1/-1;gap:44px}}
 @media(max-width:760px){
-  .read{grid-template-columns:auto minmax(0,1fr);gap:18px 20px}h1{font-size:clamp(84px,13vh,112px)}#line{text-align:left;font-size:19px;line-height:1.22}#say{font-size:15px;line-height:1.3;min-height:2.6em;margin-top:3px}
-  #facts em{display:none}#facts{font-size:14px}#facts b{font-size:17px}#back span{display:none}#back{text-transform:capitalize}.tools #back{padding:0 9px}.tools{gap:0}#cond,#say{text-wrap:balance}
+  .read{grid-template-columns:minmax(0,1fr);gap:18px}.temp{font-size:clamp(84px,14vh,124px)}#line{text-align:left;font-size:19px;line-height:1.22}#say{font-size:15px;line-height:1.3;min-height:1.3em;margin-top:3px}
+  #facts em{display:none}#facts{font-size:14px}#facts b{font-size:17px}#back span{display:none}#back{text-transform:capitalize}.tools{gap:0}#facts{justify-content:space-between;gap:10px}
 }
-@media(max-height:560px){h1{font-size:72px}header{padding-top:8px}#note{top:50px}#line{font-size:18px}#say{font-size:15px}#facts{font-size:14px;gap:24px}#facts b{font-size:17px}.read{gap:20px}#track{height:116px;margin-top:10px}#now{padding-bottom:4px}}
+@media(max-height:560px){.temp{font-size:72px}header{padding-top:8px}#note{top:50px}#line{font-size:18px}#say{font-size:15px}#facts{font-size:14px;gap:24px}#facts b{font-size:17px}.read{gap:20px}#track{height:116px;margin-top:10px}#now{padding-bottom:4px}}
 @media(max-width:380px){#facts{font-size:13px}#facts b{font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -82,11 +85,11 @@ dialog[open]{animation:drop .32s var(--ease)}@keyframes drop{from{opacity:0;tran
   <canvas id="sky" aria-hidden="true"></canvas><canvas id="fall" aria-hidden="true"></canvas><div id="grab"></div>
   <header>
     <button id="open" aria-haspopup="dialog" aria-label="Change place"><span id="place">Finding your sky</span><svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1.500 1.500 4.500 4.500 4.500-4.500"/></svg></button>
-    <div class="tools"><button id="back" hidden aria-label="Back to now"><span>Back to </span>now</button><button id="locate" aria-label="Use my exact location"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M16.600 1.400 1.800 7.500c-.8.3-.7 1.400.1 1.600l5.600 1.400 1.400 5.600c.2.8 1.300.9 1.600.1z"/></svg></button><button id="unit">°C</button></div>
+    <div class="tools"><button id="back" hidden aria-label="Back to now"><span>Back to </span>now</button></div>
   </header>
   <p id="note" role="status" hidden></p>
   <section id="now" aria-label="Weather">
-    <div class="read"><h1 id="temp" aria-label=""></h1><div id="line"><p id="cond"></p><p id="say"><span></span></p></div><div id="facts"></div></div>
+    <div class="read"><div class="temp"><h1 id="temp" aria-label=""></h1><button id="unit">C</button></div><div id="line"><p id="cond"></p><p id="say"><span></span></p></div><div id="facts"></div></div>
     <div id="track" role="slider" tabindex="0" aria-label="Hour" aria-valuemin="0" aria-valuenow="0"><canvas id="bars"></canvas></div>
   </section>
 </div>
@@ -586,11 +589,11 @@ const stop=()=>setPlay(false);$('back').onclick=()=>W&&home();
 let held=null,wheel0=null;
 for(const el of[track,$('grab')]){
   el.addEventListener('pointerdown',e=>{if(!W||e.button)return;stop();vel=0;el.setPointerCapture(e.pointerId);held={x:e.clientX,p:pos,lx:e.clientX,lt:performance.now(),v:0}});
-  el.addEventListener('pointermove',e=>{if(!held)return;const n=performance.now();if(Math.abs(e.clientX-held.x)<4&&!held.on)return;held.on=true;held.v=lerp(held.v,(held.lx-e.clientX)/pph/Math.max(.004,(n-held.lt)/1000),.4);held.lx=e.clientX;held.lt=n;go(held.p+(held.x-e.clientX)/pph)});
-  el.addEventListener('pointerup',e=>{const h=held;held=null;if(!h)return;if(h.on){if(performance.now()-h.lt<80&&!still.matches&&Math.abs(h.v)>2)vel=clamp(h.v*.45,-24,24);else settle()}else if(el===track){const r=track.getBoundingClientRect();go(Math.round(hand+(e.clientX-r.left-r.width/2)/pph));settle()}});
+  el.addEventListener('pointermove',e=>{if(!held)return;const n=performance.now();if(Math.abs(e.clientX-held.x)<4&&!held.on)return;held.on=true;held.v=lerp(held.v,(held.lx-e.clientX)/pph/Math.max(.004,(n-held.lt)/1000),.4);held.lx=e.clientX;held.lt=n;go(held.p+(held.x-e.clientX)/pph*.55)});
+  el.addEventListener('pointerup',e=>{const h=held;held=null;if(!h)return;if(h.on){if(performance.now()-h.lt<80&&!still.matches&&Math.abs(h.v)>2)vel=clamp(h.v*.2,-7,7);else settle()}else if(el===track){const r=track.getBoundingClientRect();go(Math.round(hand+(e.clientX-r.left-r.width/2)/pph));settle()}});
   el.addEventListener('pointercancel',()=>{if(held)settle();held=null});
-  el.addEventListener('wheel',e=>{if(!W||e.ctrlKey)return;e.preventDefault();stop();vel=0;const by=clamp((Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode?33:1)/100,-1,1);if(wheel0==null)wheel0=pos;go(pos+by);clearTimeout(settle.t);   // one notch of a wheel is one hour
-    settle.t=setTimeout(()=>{const m=pos-wheel0;wheel0=null;if(Math.abs(m)>.12&&Math.abs(m)<1)go(m>0?Math.ceil(pos-.05):Math.floor(pos+.05));settle()},160)},{passive:false});
+  el.addEventListener('wheel',e=>{if(!W||e.ctrlKey)return;e.preventDefault();stop();vel=0;const by=clamp((Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode?33:1)/260,-.4,.4);if(wheel0==null)wheel0=pos;go(pos+by);clearTimeout(settle.t);   // one notch of a wheel is one hour, a long swipe a few
+    settle.t=setTimeout(()=>{const m=pos-wheel0;wheel0=null;if(Math.abs(m)>.06&&Math.abs(m)<1)go(m>0?Math.ceil(pos-.05):Math.floor(pos+.05));settle()},160)},{passive:false});
 }
 addEventListener('keydown',e=>{
   if(!W||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;const m={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:24,PageDown:-24}[e.key];
@@ -642,23 +645,31 @@ const AQW=['Good','Moderate','Sensitive','Unhealthy','Very poor','Hazardous'],AQ
 
 /* ---------- render text ---------- */
 let shown='',lineT='';
+// every digit carries its own blank edge: take it off so the number starts exactly under the city's name, and centre the unit under the ring
+const glyph=(()=>{const g=document.createElement('canvas').getContext('2d');return c=>{g.font='400 200px Geist,system-ui,-apple-system,"Segoe UI",sans-serif';const m=g.measureText(c);return{l:-m.actualBoundingBoxLeft/200,r:m.actualBoundingBoxRight/200,w:m.width/200}}})();
+const EDGE={"0":0.04,"1":0.105,"2":0.05,"3":0.045,"4":0.03,"5":0.05,"6":0.05,"7":0.05,"8":0.04,"9":0.05,"-":0.045};   // blank edge of each equal-width digit, as a share of its size
+function align(){if(!shown)return;const d=glyph('°'),u=glyph($('unit').textContent);$('temp').style.marginLeft=-(EDGE[shown[0]]??.04)+'em';$('unit').style.transform=`translateX(${((d.l+d.r)/2-(d.w-.065)+.21)/.28-(u.l+u.r-u.w)/2}em)`}
+document.fonts?.ready.then(()=>{align();fitKey='';if(W)fit()});
 function setTemp(t){                      // only the digits that change move
   if(t===shown)return;const h=$('temp'),old=[...shown],nw=[...t],up=parseInt(t)>=parseInt(shown||t);h.setAttribute('aria-label',t);
-  if(old.length!==nw.length||still.matches){h.innerHTML=nw.map(c=>`<span class="d" aria-hidden="true">${c}</span>`).join('');shown=t;return}
+  if(old.length!==nw.length||still.matches){h.innerHTML=nw.map(c=>`<span class="d" aria-hidden="true">${c}</span>`).join('');shown=t;align();return}
   nw.forEach((c,i)=>{if(c===old[i])return;const d=h.children[i],g=document.createElement('span');g.textContent=old[i];g.style.cssText='position:absolute;left:0;top:0';
     d.getAnimations({subtree:true}).forEach(a=>a.cancel());d.textContent='';const n=document.createElement('span');n.textContent=c;n.style.display='inline-block';d.append(n,g);const y=up?.14:-.14,o={duration:420,easing:'cubic-bezier(.22,.8,.24,1)',fill:'both'};
     n.animate([{opacity:0,transform:`translateY(${y}em)`},{opacity:1,transform:'none'}],o);g.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateY(${-y}em)`}],{...o,duration:260}).onfinish=()=>g.remove()});
-  shown=t;
+  shown=t;align();
 }
+// each line of words stays on one line: if it is too long for the screen it is set a little smaller
+let fitKey='';
+function fit(){const k=$('cond').textContent+lineT+vw;if(k===fitKey)return;fitKey=k;for(const e of[$('cond'),$('say')]){e.style.fontSize='';const r=e.clientWidth/e.scrollWidth;if(r<1)e.style.fontSize=parseFloat(getComputedStyle(e).fontSize)*r*.985+'px'}}
 function setLine(t,words){
   if(t===lineT)return;lineT=t;const p=$('say'),o=p.firstElementChild,n=document.createElement('span');n.innerHTML=t.split(' ').map(w=>`<span>${esc(w)} </span>`).join('');
-  o.replaceWith(n);if(still.matches)return;[...n.children].forEach((c,i)=>c.animate([{opacity:0,transform:words?'translateY(.35em)':'none'},{opacity:1,transform:'none'}],{duration:words?520:260,delay:words?i*45:0,easing:'cubic-bezier(.22,.8,.24,1)',fill:'both'}));
+  o.replaceWith(n);fit();if(still.matches)return;[...n.children].forEach((c,i)=>c.animate([{opacity:0,transform:words?'translateY(.35em)':'none'},{opacity:1,transform:'none'}],{duration:words?520:260,delay:words?i*45:0,easing:'cubic-bezier(.22,.8,.24,1)',fill:'both'}));
 }
 let sky0=null,told=false;
 function render(){
   if(!W)return;quiet=0;told=false;const s=sample(pos),d=dayIndex(pos),day=W.d,up=bodies(unix(pos),place.lat,place.lon).sun.alt>-.8;
   setTemp(deg(s.temp)+'°');sky0=s.code===0&&up?'Sunny':wordOf(s.code,s.cc,s.deep);
-  const t=dayIndex(nowPos()),q=unix(Math.round(pos)),label=atNow?'now':(d===t?'':d===t+1?'tomorrow ':F.long(q)+' ')+'at '+F.hour(q);html('cond',`${esc(sky0)} <span>${esc(label).replace(/at .*/,'<i>$&</i>')}</span>`);$('back').hidden=atNow;track.setAttribute('aria-valuemax',end());track.setAttribute('aria-valuenow',Math.round(pos));track.setAttribute('aria-valuetext',`${deg(s.temp)} degrees, ${sky0} ${label}`);
+  const t=dayIndex(nowPos()),q=unix(Math.round(pos)),label=atNow?'now':(d===t?'':d===t+1?'tomorrow ':F.long(q)+' ')+'at '+F.hour(q);html('cond',`${esc(sky0)} <span>${esc(label).replace(/at .*/,'<i>$&</i>')}</span>`);fit();$('back').hidden=atNow;track.setAttribute('aria-valuemax',end());track.setAttribute('aria-valuenow',Math.round(pos));track.setAttribute('aria-valuetext',`${deg(s.temp)} degrees, ${sky0} ${label}`);
   const[v,u]=speed(s.wind);
   const i=A?Math.round((unix(pos)-A.time[0])/3600):-1,aq=A?.us_aqi[i],uv=Math.round(s.uv),k=s.vis==null?null:s.vis/(imperial?1609:1000);
   html('facts',[['Feels like',deg(s.feels)+'°'],[isSnow(W.h.weather_code[Math.round(pos)])||s.temp<0?'Snow':'Rain',Math.round(s.prob)+'%'],['Wind',`${v} ${u}<i> ${COMP[Math.round(s.dir/45)%8]}</i>`],['AQI',aq==null?(airWait?'…':'–'):`${Math.round(aq)}<em> ${AQW[AQ.findIndex(a=>aq<=a)]}</em>`],pos-d*24<12?['Sunrise',esc(F.clock(day.sunrise[d]))]:['Sunset',esc(F.clock(day.sunset[d]))]].map(r=>`<span>${r[0]}<b>${r[1]}</b></span>`).join(''));
@@ -704,7 +715,7 @@ function land(day,night){
 }
 function layout(){
   vw=$('app').clientWidth;const a=$('app').clientHeight||1;edge=clamp(($('temp').offsetTop+$('now').offsetTop+$('temp').offsetHeight*.55)/a,.36,.76);
-  trackW=track.clientWidth;pph=vw>760?clamp(vw/110,12,16):11;dirty=true;size();drawBars();
+  fitKey='';fit();trackW=track.clientWidth;pph=vw>760?clamp(vw/72,18,27):15;dirty=true;size();drawBars();
 }
 const ro=new ResizeObserver(layout);ro.observe($('app'));ro.observe($('now'));document.fonts?.ready.then(layout);
 requestAnimationFrame(frame);
@@ -771,15 +782,6 @@ addEventListener('online',()=>place&&load(place,!!W).then(()=>W&&note('')));
 /* ---------- places ---------- */
 const toPlace=r=>({name:r.name,sub:[r.admin1!==r.name&&r.admin1,r.country].filter(Boolean).join(', '),lat:+r.latitude.toFixed(3),lon:+r.longitude.toFixed(3)});
 const search=(s,n=6)=>get(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(s)}&count=${n}&language=${(navigator.language||'en').slice(0,2)}`,8000).then(r=>r.results||[]);
-function locate(){
-  if(!navigator.geolocation){note("This browser can't share a location. Search for your city.");return}
-  const was=$('place').textContent;set('place','Finding you');
-  navigator.geolocation.getCurrentPosition(async g=>{
-    const lat=+g.coords.latitude.toFixed(2),lon=+g.coords.longitude.toFixed(2);let name='Your location',sub='';
-    try{const r=await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${(navigator.language||'en').slice(0,2)}`,5000);name=r.city||r.locality||name;sub=[r.principalSubdivision,r.countryName].filter(Boolean).join(', ')}catch{}
-    load({name,sub,lat,lon});
-  },e=>{set('place',was);note(e.code===1?'Location is blocked for this page. Search for your city.':"Couldn't get your location. Search for your city.")},{timeout:10000,maximumAge:6e5});
-}
 const ZONES='Asia/Karachi:24.861,67.01;Asia/Kolkata:22.573,88.364;Asia/Calcutta:28.614,77.209;Asia/Dhaka:23.71,90.407;Asia/Dubai:25.205,55.271;Asia/Riyadh:24.714,46.675;Asia/Tehran:35.694,51.422;Asia/Kabul:34.528,69.172;Asia/Kathmandu:27.717,85.324;Asia/Colombo:6.927,79.861;Asia/Bangkok:13.754,100.501;Asia/Jakarta:-6.208,106.846;Asia/Singapore:1.352,103.82;Asia/Kuala_Lumpur:3.139,101.687;Asia/Manila:14.6,120.984;Asia/Hong_Kong:22.279,114.163;Asia/Shanghai:31.23,121.474;Asia/Taipei:25.033,121.565;Asia/Seoul:37.566,126.978;Asia/Tokyo:35.69,139.692;Asia/Ho_Chi_Minh:10.823,106.63;Asia/Saigon:10.823,106.63;Asia/Jerusalem:31.769,35.216;Europe/London:51.509,-0.126;Europe/Dublin:53.333,-6.249;Europe/Paris:48.853,2.349;Europe/Berlin:52.524,13.411;Europe/Madrid:40.417,-3.703;Europe/Rome:41.892,12.511;Europe/Amsterdam:52.374,4.89;Europe/Brussels:50.85,4.349;Europe/Vienna:48.208,16.372;Europe/Zurich:47.367,8.55;Europe/Stockholm:59.329,18.069;Europe/Oslo:59.913,10.746;Europe/Copenhagen:55.676,12.566;Europe/Helsinki:60.17,24.935;Europe/Warsaw:52.23,21.012;Europe/Prague:50.088,14.42;Europe/Athens:37.984,23.728;Europe/Istanbul:41.014,28.95;Europe/Lisbon:38.717,-9.133;Europe/Moscow:55.752,37.616;Africa/Cairo:30.063,31.25;Africa/Lagos:6.454,3.395;Africa/Nairobi:-1.283,36.817;Africa/Johannesburg:-26.202,28.044;Africa/Casablanca:33.588,-7.611;America/New_York:40.714,-74.006;America/Chicago:41.85,-87.65;America/Denver:39.739,-104.985;America/Phoenix:33.448,-112.074;America/Los_Angeles:34.052,-118.244;America/Toronto:43.706,-79.399;America/Vancouver:49.25,-123.119;America/Mexico_City:19.428,-99.128;America/Bogota:4.61,-74.082;America/Lima:-12.043,-77.028;America/Santiago:-33.457,-70.648;America/Sao_Paulo:-23.548,-46.636;Australia/Sydney:-33.868,151.207;Australia/Melbourne:-37.814,144.963;Australia/Brisbane:-27.468,153.028;Australia/Perth:-31.952,115.861;Pacific/Auckland:-36.849,174.763';
 async function start(){
   const saved=store.get('place');if(saved?.lat!=null){
@@ -795,27 +797,25 @@ async function start(){
   if(z){const[lat,lon]=z.split(':')[1].split(',');r=[{name:city==='Calcutta'?'New Delhi':city==='Saigon'?'Ho Chi Minh City':city,latitude:+lat,longitude:+lon,timezone:tz}]}
   const hit=r.find(x=>x.timezone===tz)||r[0];
   await load(hit?toPlace(hit):{name:'London',sub:'England, United Kingdom',lat:51.509,lon:-.126});
-  if(W&&$('note').hidden)note(hit?'City guessed from your time zone. Tap the arrow for your exact spot.':'Search for your city, or tap the arrow for your exact spot.');
+  if(W&&$('note').hidden)note(hit?'Not your city? Tap its name.':'Tap here to find your city.');
 }
-$('locate').onclick=locate;
-$('unit').onclick=()=>{imperial=!imperial;store.set('imperial',imperial);unitLabel();if(W){renderDays();render();document.title=`${deg(W.c.temperature_2m)}° ${place.name}`}};
-const unitLabel=()=>{set('unit',imperial?'°F':'°C');$('unit').setAttribute('aria-label',`Showing ${imperial?'Fahrenheit':'Celsius'}. Switch unit`)};unitLabel();
+$('unit').onclick=()=>{if(!still.matches)$('unit').animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});imperial=!imperial;store.set('imperial',imperial);unitLabel();if(W){align();renderDays();render();document.title=`${deg(W.c.temperature_2m)}° ${place.name}`}};
+const unitLabel=()=>{set('unit',imperial?'F':'C');$('unit').setAttribute('aria-label',`Showing ${imperial?'Fahrenheit':'Celsius'}. Switch unit`)};unitLabel();
 
 /* ---------- search dialog ---------- */
 const dlg=$('dlg'),qi=$('q');let opts=[],on=-1,qid=0,deb;
 const CITIES=[['Tokyo','Japan',35.69,139.69],['Reykjavik','Iceland',64.14,-21.9],['New York','United States',40.71,-74.01],['Cape Town','South Africa',-33.93,18.42]].map(([name,sub,lat,lon])=>({name,sub,lat,lon}));
 function show(items,del,msg){
   opts=items;on=-1;
-  $('list').innerHTML=(del?'<div class="row"><button class="opt" data-loc><b>Use my exact location</b></button></div>':'')+items.map((p,i)=>`<div class="row"><button class="opt" data-i="${i}"><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></button>${p.recent?`<button class="del" data-del="${i}" aria-label="Remove ${esc(p.name)}"><svg width="11" height="11" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="m3 3 12 12M15 3 3 15"/></svg></button>`:''}</div>`).join('')+(msg?`<p class="msg">${esc(msg)}</p>`:'');
+  $('list').innerHTML=items.map((p,i)=>`<div class="row"><button class="opt" data-i="${i}"><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></button>${p.recent?`<button class="del" data-del="${i}" aria-label="Remove ${esc(p.name)}"><svg width="11" height="11" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="m3 3 12 12M15 3 3 15"/></svg></button>`:''}</div>`).join('')+(msg?`<p class="msg">${esc(msg)}</p>`:'');
 }
-function idle(){const r=store.get('recent',[]).map(p=>({...p,recent:true}));show([...r,...CITIES.filter(c=>!r.some(x=>x.name===c.name))].slice(0,5),true)}
+function idle(){const r=store.get('recent',[]).map(p=>({...p,recent:true}));show([...r,...CITIES.filter(c=>!r.some(x=>x.name===c.name))].slice(0,6),true)}
 function openSearch(){qi.value='';idle();const r=$('open').getBoundingClientRect();dlg.style.top=r.bottom+6+'px';dlg.style.setProperty('--top',r.bottom+6+'px');dlg.showModal();qi.focus()}
 $('open').onclick=openSearch;$('shut').onclick=()=>dlg.close();
 dlg.onclick=e=>{
   if(e.target===dlg)return dlg.close();
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.loc!=null){dlg.close();locate()}
-  else if(b.dataset.del){const p=opts[b.dataset.del];store.set('recent',store.get('recent',[]).filter(r=>r.lat!==p.lat||r.lon!==p.lon));idle()}
+  if(b.dataset.del){const p=opts[b.dataset.del];store.set('recent',store.get('recent',[]).filter(r=>r.lat!==p.lat||r.lon!==p.lon));idle()}
   else if(b.dataset.i){dlg.close();const{recent,...p}=opts[b.dataset.i];load(p)}
 };
 qi.oninput=()=>{
