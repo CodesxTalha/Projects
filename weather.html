@@ -198,8 +198,9 @@ const rgb=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
 function coverOf(code,cc){const[a,b]=code===0?[0,.04]:code===1?[.18,.28]:code===2?[.44,.56]:code===3?[.88,1]:code<51?[.7,.9]:code>=95?[.95,1]:(code>=80&&code<=86)?[.76,.9]:[.92,1];return lerp(a,b,clamp(cc/100))}
 function intensity(code,mm=0){const s=isSnow(code),w=isWet(code);return{rain:w&&!s?clamp((code<=57?.2:.42)+mm*.16):0,snow:s?clamp(.45+mm*.35):0,fog:code===45||code===48?1:0,storm:code>=95?1:0}}
 // sun height, zenith, middle, low sky
-const PAL=[[-15,'#050813','#0a1024','#16213f'],[-8,'#0b1230','#1d2348','#43375c'],[-3.500,'#222e5c','#6d4a72','#e0714e'],[.5,'#354576','#c45f5e','#ff8c46'],[5,'#40649c','#b88e90','#ffba78'],[12,'#235a9e','#5f90c4','#c9d8e2'],[30,'#174f93','#3a75b6','#93b9dc'],[90,'#134a8d','#346fb1','#8ab2d8']].map(([a,...c])=>[a,...c.map(hex)]);
-const G={day:['#64758b','#97a6b7','#d3dbe4'].map(hex),wet:['#4b5a6e','#74849a','#b9c4d1'].map(hex),night:['#0e1320','#1a2132','#2a3349'].map(hex)};
+const PAL=[[-15,'#070d20','#101a38','#25335a'],[-8,'#0d1638','#20294f','#463d64'],[-3.500,'#222e5c','#6d4a72','#e0714e'],[.5,'#354576','#c45f5e','#ff8c46'],[5,'#40649c','#b88e90','#ffba78'],[12,'#235a9e','#5f90c4','#c9d8e2'],[30,'#174f93','#3a75b6','#93b9dc'],[90,'#134a8d','#346fb1','#8ab2d8']].map(([a,...c])=>[a,...c.map(hex)]);
+const MOONLIT=['#10234c','#23406f','#5b769f'].map(hex);
+const G={day:['#64758b','#97a6b7','#d3dbe4'].map(hex),wet:['#4b5a6e','#74849a','#b9c4d1'].map(hex),night:['#131a2b','#20293d','#323d56'].map(hex)};
 function skyAt(p,live){
   const at=W?globalAt:k=>k==='_cover'?.25:k==='wind_speed_10m'?10:0,w=place||{lat:25,lon:-new Date().getTimezoneOffset()/4};
   const b=bodies(W?unix(p):Date.now()/1000,w.lat,w.lon),a=b.sun.alt;
@@ -211,9 +212,9 @@ const globalAt=at;
 function paint(s){                       // colours for this moment
   let i=0;const a=s.a;while(i<PAL.length-2&&PAL[i+1][0]<a)i++;
   const k=smooth(0,1,clamp((a-PAL[i][0])/(PAL[i+1][0]-PAL[i][0]))),day=smooth(-6,5,a),grey=smooth(.6,.95,s.cover)*.93,wet=Math.max(s.rain,s.storm)*.8;
-  const warm=smooth(-7,-1,a)*(1-smooth(5,14,a));
-  const c=[1,2,3].map(j=>{let g=mix(G.night[j-1],mix(G.day[j-1],G.wet[j-1],wet),day);g=mix(g,PAL[i][j],warm*.28);return mix(mix(PAL[i][j],PAL[i+1][j],k),g,grey)});
-  return{c,day,warm,grey,wet,lit:mix(mix([92,106,146],lerp2([255,255,255],lerp2([214,221,229],[172,183,196],wet),grey),day),[255,200,160],warm*.8),dim:mix(mix([20,25,42],lerp2([158,186,224],lerp2([146,158,174],[100,113,131],wet),grey),day),[132,84,106],warm*.75)};
+  const warm=smooth(-7,-1,a)*(1-smooth(5,14,a)),ill=.5-.5*Math.cos(s.b.phase*TAU),moon=smooth(-3,-11,a)*smooth(-2,24,s.b.moon.alt)*Math.pow(ill,.8)*(1-s.fog*.5);
+  const c=[1,2,3].map(j=>{let g=mix(G.night[j-1],mix(G.day[j-1],G.wet[j-1],wet),day);g=mix(g,PAL[i][j],warm*.28);return mix(mix(mix(PAL[i][j],PAL[i+1][j],k),MOONLIT[j-1],moon*.85),mix(g,MOONLIT[j-1],moon*.22),grey)});
+  return{c,day,warm,grey,wet,moon,lit:mix(mix(mix([92,106,146],[150,168,204],moon),lerp2([255,255,255],lerp2([214,221,229],[172,183,196],wet),grey),day),[255,200,160],warm*.8),dim:mix(mix(mix([22,28,48],[38,54,88],moon),lerp2([158,186,224],lerp2([146,158,174],[100,113,131],wet),grey),day),[132,84,106],warm*.75)};
 }
 const lerp2=mix;
 const cv=$('sky'),cx=cv.getContext('2d',{alpha:false}),off=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -315,11 +316,11 @@ function paintMoon(E,ang,lib,low,dark){
   const key=[Math.round(E*40),Math.round(ang*40),Math.round(lib[0]*220),Math.round(lib[1]*220),Math.round(low*8),Math.round(dark*6)].join();if(key===moonKey)return;moonKey=key;
   const im=mg.createImageData(MN,MN),d=im.data,s=Math.abs(Math.sin(E)),LX=s*Math.sin(ang),LY=s*Math.cos(ang),LZ=-Math.cos(E),ill=.5+.5*LZ;
   const cl=Math.cos(lib[0]),sl=Math.sin(lib[0]),cb=Math.cos(lib[1]),sb=Math.sin(lib[1]),vx=cb*cl,vy=cb*sl,ux=-sb*cl,uy=-sb*sl;   // view and up; right is (-sl, cl, 0)
-  const SX=-sl*LX+ux*LY+vx*LZ,SY=cl*LX+uy*LY+vy*LZ,SZ=cb*LY+sb*LZ,expo=lerp(2.700,1.150,smooth(0,.75,ill)),earth=dark*.045*smooth(.56,.06,ill),T=[255,lerp(248,206,low),lerp(230,150,low)];
+  const SX=-sl*LX+ux*LY+vx*LZ,SY=cl*LX+uy*LY+vy*LZ,SZ=cb*LY+sb*LZ,expo=lerp(2.700,1.150,smooth(0,.75,ill)),earth=dark*.016*smooth(.56,.06,ill),T=[255,lerp(248,206,low),lerp(230,150,low)];
   for(let j=0,q=0;j<MN;j++)for(let i=0;i<MN;i++,q+=4){
     const x=((i+.5)/MN*2-1)*1.020,y=(1-(j+.5)/MN*2)*1.020,r2=x*x+y*y;if(r2>=1)continue;const z=Math.sqrt(1-r2);
     const X=-sl*x+ux*y+vx*z,Y=cl*x+uy*y+vy*z,Z=cb*y+sb*z,lon=Math.atan2(Y,X),lat=Math.asin(clamp(Z,-1,1)),a=clamp(lon/rad*2+202,1,MW-3),b=clamp(180-lat/rad*2,1,MH-3),I=a|0,J=b|0,fa=a-I,fb=b-J,o=J*MW+I;
-    const pick=F=>{const t=F[o]+(F[o+1]-F[o])*fa,w=F[o+MW]+(F[o+MW+1]-F[o+MW])*fa;return t+(w-t)*fb},A=.20+.80*pick(MT.al),e=pick(MT.ge),n=pick(MT.gn),h=Math.hypot(X,Y)||1e-6;
+    const pick=F=>{const t=F[o]+(F[o+1]-F[o])*fa,w=F[o+MW]+(F[o+MW+1]-F[o+MW])*fa;return t+(w-t)*fb},A=.42+.60*pick(MT.al),e=pick(MT.ge),n=pick(MT.gn),h=Math.hypot(X,Y)||1e-6;
     const mu=x*LX+y*LY+z*LZ,slope=clamp(e*(-Y/h*SX+X/h*SY)+n*(-Z*X/h*SX-Z*Y/h*SY+h*SZ),-.15,.15),m=mu-slope*smooth(1,.55,LZ*.9+.1),m0=.5*(m+Math.sqrt(m*m+.006))*smooth(-.15,.16,mu);
     const lum=A*(.86*2*m0/(m0+z+.04)+.14*m0),v=Math.pow(1-Math.exp(-expo*lum),.92)*1.060,g=earth*Math.pow(A,.8)*(1+.18*(1-z)),edge=smooth(1,.90,Math.sqrt(r2));
     d[q]=(T[0]*v+150*g)*edge;d[q+1]=(T[1]*v+182*g)*edge;d[q+2]=(T[2]*v+235*g)*edge;d[q+3]=255}
@@ -346,40 +347,32 @@ function draw(s){
   {const q=bg.width/w,W=bg.width,B=bg.height,U=u*q,hh=h*q;let g=bx.createLinearGradient(0,0,0,hh*edge);g.addColorStop(0,rgb(z));g.addColorStop(.55,rgb(m));g.addColorStop(1,rgb(l));bx.fillStyle=g;bx.fillRect(0,0,W,B);
     g=bx.createLinearGradient(0,0,0,hh*.2);g.addColorStop(0,`rgba(10,24,54,${.26*(1-(frame.n??0)*.7)})`);g.addColorStop(1,'rgba(10,24,54,0)');bx.fillStyle=g;bx.fillRect(0,0,W,hh*.2);   // keeps the header readable
     if(dusk>.01){const gy=Math.min(Y,hz)*q,late=smooth(3,-4,s.a);glow(bx,X*q,gy,U*1.300,mix(mix([255,164,88],[238,92,58],late),[206,220,232],hi),.52*dusk);glow(bx,X*q,gy,U*.50,mix(mix([255,190,104],[250,120,66],late),[244,246,244],hi),lerp(.62,.34,hi)*dusk)}
-    if(ml>.01){glow(bx,mx*W,my*hh,U*.62,[104,128,184],.24*ml);glow(bx,mx*W,my*hh,U*.15,[150,170,214],.16*ml)}
     cx.drawImage(bg,0,0,W,B,0,0,w,H)}
   if(night>.02){                       // stars wheel across with the hours
-    const k=night*(1-smooth(.25,.85,s.cover))*(1-s.fog),turn=((W?skyPos:0)*.05%1+1)%1,H=h*edge;cx.globalAlpha=k*.8;cx.drawImage(field,turn*w,0,w,H);cx.drawImage(field,(turn-1)*w,0,w,H);
+    const k=night*(1-smooth(.25,.85,s.cover))*(1-s.fog)*(1-p.moon*.6),turn=((W?skyPos:0)*.05%1+1)%1,H=h*edge;cx.globalAlpha=k*.8;cx.drawImage(field,turn*w,0,w,H);cx.drawImage(field,(turn-1)*w,0,w,H);
     cx.fillStyle='#fff';for(const[a,b,q,t,v]of STARS){cx.globalAlpha=k*(.35+q*.65)*(1-b)*(.72+.28*Math.sin(clock*(1.500+v*3)+t*40));cx.beginPath();cx.arc((a+turn)%1*w,b*h,(.55+q*1)*h/800,0,7);cx.fill()}cx.globalAlpha=1}
   // moon
-  let lx=0,ly=0;const mr=u*.053*M.size;
+  let lx=0,ly=0;const mr=u*.043*M.size;
   if(mk>.01){
     const S=s.b.sun,A=M.alt*rad,B=S.alt*rad,dz=S.az-M.az,real=Math.atan2(Math.cos(B)*Math.sin(dz),Math.sin(B)*Math.cos(A)-Math.cos(B)*Math.sin(A)*Math.cos(dz)),la=clamp(place?.lat??25,-89,89)*rad,north=Math.atan2(Math.sin(M.H),Math.tan(la)*Math.cos(M.dec)-Math.sin(M.dec)*Math.cos(M.H))-M.pa,
       // by choice the moon is lit from the side (left when waning, right when waxing; mirrored in the south); its true angle only adds a lean
       side=(E<Math.PI?1:-1)*(la<0?-1:1)*Math.PI/2,chi=side+.42*Math.sin(real-side),tilt=chi-real+north,sway=still.matches?0:1,lib=[M.lib[0]+sway*.09*Math.sin(clock*.30),M.lib[1]+sway*.03*Math.sin(clock*.21)];
-    const r=u*.053*M.size,x=mx*w,y=my*h;{const o=.78*(1-(.5-.5*Math.cos(E)));lx=Math.sin(chi)*o;ly=-Math.cos(chi)*o}paintMoon(E,real-north,lib,Math.max(smooth(16,2,M.alt),smooth(-6,4,s.a)*.9),night);
+    const r=u*.043*M.size,x=mx*w,y=my*h;{const o=.78*(1-(.5-.5*Math.cos(E)));lx=Math.sin(chi)*o;ly=-Math.cos(chi)*o}paintMoon(E,real-north,lib,Math.max(smooth(16,2,M.alt),smooth(-6,4,s.a)*.9),night);
     cx.globalCompositeOperation='lighter';if(night>.02){cx.globalCompositeOperation='source-over';cx.save();cx.beginPath();cx.arc(x,y,r*.98,0,TAU);cx.clip();cx.drawImage(bg,0,0,w,H);cx.restore();cx.globalCompositeOperation='lighter'}   // no stars in front of the moon
     cx.globalAlpha=mk;cx.save();cx.translate(x,y);cx.rotate(tilt);cx.imageSmoothingQuality='high';cx.drawImage(moonC,-r*1.020,-r*1.020,r*2.040,r*2.040);cx.restore();cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   // light around the sun, and the disc itself behind the clouds
   const bow=bowAt(W?skyPos:0,s)*smooth(.10,.2,Math.abs(sx-.5));
   if(bow>.01){bowImg||(bowImg=makeBow());const R=Math.min(Math.max(w*.95,h*edge*.88),h*edge*1.220),bx=w*(.5-(sx-.5)*.95),by=h*(edge-.02)+R*.72*s.a/42;cx.globalAlpha=bow;cx.drawImage(bowImg,bx-R,by-R,R*2,R*2*bowImg.height/bowImg.width);cx.globalAlpha=1}
   if(s.fog>.01){cx.fillStyle=rgb(mix(l,m,.25),s.fog*.7);cx.fillRect(0,0,w,H)}
-  land(mix(mix([252,253,255],l,.15*p.day),[255,216,200],p.warm*.72*(1-p.grey)));
+  land(mix(mix([252,253,255],l,.15*p.day),[255,216,200],p.warm*.72*(1-p.grey)),mix([6,9,19],m,.24));
   const R0=u*.60*(1+.004*Math.sin(clock*.7));
   if(vis>.01){if(hi<1&&up>0){cx.globalAlpha=vis*(1-hi);disc(X,Y,rs,s.a,hz,u*.045)}if(hi>0){cx.globalAlpha=vis*hi;cx.drawImage(DAYSUN,X-R0,Y-R0,R0*2,R0*2)}cx.globalAlpha=1}
   const cloudy=clouds(s,p,sx,sy,mx+lx*mr/w,my+ly*mr/h,ml);if(cloudy)cx.drawImage(cc,0,0,w,h*.74);
-  // the moon stays behind the clouds; only its light reaches the front, scattered wide by thin cloud and stopped by thick
-  if(ml>.01){
-    const x=mx*w+lx*mr,y=my*h+ly*mr,o=cloudy?mocc:0,thin=4*o*(1-o),ill=.5-.5*Math.cos(E),R=mr*lerp(3,5,o),g=cx.createRadialGradient(x,y,0,x,y,R),k=ml*lerp(.20,.30,thin)*(1-smooth(.55,1,o)*.8);cx.globalCompositeOperation='lighter';
-    for(let i=0;i<=14;i++){const t=i/14,q=t*R/mr;g.addColorStop(t,rgb([196,206,226],k*(1-t)**2.600*lerp(1,smooth(.55,1.250,q)*.75+.25,ill*(1-o))))}cx.fillStyle=g;cx.fillRect(x-R,y-R,R*2,R*2);
-    if(thin>.05){const R=mr*3.300,g=cx.createRadialGradient(x,y,0,x,y,R);for(const[t,c,a]of[[0,[200,214,240],.07],[.35,[226,214,190],.09],[.55,[214,150,110],.06],[.74,[110,140,190],.04],[1,[90,120,180],0]])g.addColorStop(t,rgb(c,a*thin*ml));cx.fillStyle=g;cx.fillRect(x-R,y-R,R*2,R*2)}
-    cx.globalCompositeOperation='source-over'}
   // glare is made in the lens, so some of it spills over the clouds, and it dies when one covers the sun
   const k=vis*(1-occ*.95),ring=s.halo*open*(1-bow);
-  if(ring>.01&&(hi>.02||ml>.02)){        // the same ring forms around a bright moon
+  if(ring>.01&&hi>.02){
     ringImg||(ringImg=makeRing());const L=u*.60;cx.globalCompositeOperation='screen';
     if(hi>.02&&vis){cx.globalAlpha=ring*hi*(1-occ*.5)*.25;cx.drawImage(ringImg,X-L,Y-L,L*2,L*2)}
-    if(ml>.02){cx.globalAlpha=ring*ml*.085*(.5-.5*Math.cos(E));cx.drawImage(ringImg,mx*w-L,my*h-L,L*2,L*2)}
     cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   if(k>.01){
     cx.globalCompositeOperation='screen';if(hi>.02)flare(X,Y,w,h,u,k*hi*.5);if(hi<1&&up>0){cx.globalAlpha=k*(1-hi)*smooth(0,.8,up)*.95;cx.drawImage(LOWSUN,X-R0,Y-R0,R0*2,R0*2)}
@@ -548,8 +541,8 @@ function frame(ms){
   if(!still.matches)drift+=Math.min(.25,(ms-drawn)/1000)*(.010+Math.min(s.wind,70)*.0005)*(moving?2:1);drawn=ms;dirty=false;draw(s);
 }
 // the sky melts into the page
-function land(day){
-  const w=cv.width,h=cv.height,c=mix(day,[7,9,16],smooth(0,1,frame.n??0)),y=h*(edge-.34),b=h*(edge+.06),g=cx.createLinearGradient(0,y,0,b);
+function land(day,night){
+  const w=cv.width,h=cv.height,c=mix(day,night,smooth(0,1,frame.n??0)),y=h*(edge-.34),b=h*(edge+.06),g=cx.createLinearGradient(0,y,0,b);
   cx.globalAlpha=.008;cx.fillStyle=grain;cx.fillRect(0,0,w,h*edge);cx.globalAlpha=1;
   for(let i=0;i<=12;i++){const t=i/12;g.addColorStop(t,rgb(c,t*t*t*(t*(t*6-15)+10)))}cx.fillStyle=g;cx.fillRect(0,y,w,b-y+1);cx.fillStyle=rgb(c);cx.fillRect(0,Math.floor(b),w,h);
 }
