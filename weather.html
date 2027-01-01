@@ -340,12 +340,14 @@ const across=H=>.5+.36*Math.sin(clamp(H/1.750,-1,1)*Math.PI/2)*(place?.lat<0?-1:
 // How well the moon shows against the sky. At night, fully. By day the blue sky outshines it: a crescent is lost,
 // a half or fuller moon is a pale patch, and only when it stands high, clear of the bright haze near the horizon.
 const moonSeen=(sun,alt,phase)=>{const ill=.5-.5*Math.cos(phase*TAU);return smooth(-1,3,alt)*smooth(.025,.055,.5-Math.abs(phase-.5))*lerp(.24*smooth(.36,.80,ill)*smooth(8,32,alt),1,smooth(4,-7,sun))};
-const sunXY=s=>[across(s.b.sun.H),edge-.135-Math.sin(s.a*rad)*(vw>vh?.42:.31)/Math.max(.5,Math.sin(peak*rad))];
+// The sun is drawn larger than life, so near the horizon its height is corrected: the top edge clears the haze on the
+// skyline at -0.833 degrees, which is the definition of sunrise and sunset.
+const sunXY=s=>{const K=(vw>vh?.42:.31)/Math.max(.5,Math.sin(peak*rad)),r=.054*Math.min(vw,vh)/vh;return[across(s.b.sun.H),edge-.135-Math.sin(s.a*rad)*K+(.56*r-.015-.0145*K)*(1-smooth(-.833,4,s.a))]};
 const bg=off(1),bx=bg.getContext('2d',{alpha:false});
 function glow(c,x,y,r,col,a){const g=c.createRadialGradient(x,y,0,x,y,r);for(let i=0;i<=6;i++){const t=i/6;g.addColorStop(t,rgb(col,a*(1-t)**2.600))}c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
 function draw(s){
   const w=cv.width,h=cv.height,H=Math.ceil(h*Math.min(1,edge+.07)),p=paint(s),[z,m,l]=p.c;clock=performance.now()/1000;
-  const[sx,sy]=sunXY(s),X=sx*w,Y=sy*h,u=Math.min(w,h),open=(1-p.grey*.96)*(1-s.fog*.7),vis=s.a>-6?open:0,dusk=smooth(-9,-.5,s.a)*open,hi=smooth(5,19,s.a),hz=h*(edge-.15),rs=u*.054,up=clamp((hz-Y+rs)/(rs*2)),night=1-smooth(-12,-5,s.a);
+  const[sx,sy]=sunXY(s),X=sx*w,Y=sy*h,u=Math.min(w,h),open=(1-p.grey*.96)*(1-s.fog*.7),vis=s.a>-6?open:0,dusk=smooth(-9,-.5,s.a)*open,hi=smooth(5,19,s.a),hz=h*(edge-.15),rs=u*.054,first=smooth(-1.050,-.78,s.a),up=clamp((hz-Y+rs)/(rs*2))*first,night=1-smooth(-12,-5,s.a);
   const M=s.b.moon,E=s.b.phase*TAU,mk=(moonIn=MT?Math.min(1,moonIn+.12):0)*moonSeen(s.a,M.alt,s.b.phase)*(1-p.grey)*(1-s.fog*.8),mx=mk>.01?across(M.H):-9,my=edge-.12-Math.sin(M.alt*rad)*.42,ml=mk*(.42+.58*(.5-.5*Math.cos(E)))*night*(1+.07*Math.sin(clock*.7)+.03*Math.sin(clock*1.900));
   {const q=bg.width/w,W=bg.width,B=bg.height,U=u*q,hh=h*q;let g=bx.createLinearGradient(0,0,0,hh*edge);g.addColorStop(0,rgb(z));g.addColorStop(.55,rgb(m));g.addColorStop(1,rgb(l));bx.fillStyle=g;bx.fillRect(0,0,W,B);
     g=bx.createLinearGradient(0,0,0,hh*.2);g.addColorStop(0,`rgba(10,24,54,${.26*(1-(frame.n??0)*.7)})`);g.addColorStop(1,'rgba(10,24,54,0)');bx.fillStyle=g;bx.fillRect(0,0,W,hh*.2);   // keeps the header readable
@@ -369,7 +371,7 @@ function draw(s){
   if(s.fog>.01){cx.fillStyle=rgb(mix(l,m,.25),s.fog*.7);cx.fillRect(0,0,w,H)}
   land(mix(mix([252,253,255],l,.15*p.day),[255,216,200],p.warm*.72*(1-p.grey)),mix([6,9,19],m,.24));
   const R0=u*.60*(1+.004*Math.sin(clock*.7));
-  if(vis>.01){if(hi<1&&up>0){cx.globalAlpha=vis*(1-hi);disc(X,Y,rs,s.a,hz,u*.045)}if(hi>0){cx.globalAlpha=vis*hi;cx.drawImage(DAYSUN,X-R0,Y-R0,R0*2,R0*2)}cx.globalAlpha=1}
+  if(vis>.01){if(hi<1&&up>0){cx.globalAlpha=vis*(1-hi)*first;disc(X,Y,rs,s.a,hz,u*.045)}if(hi>0){cx.globalAlpha=vis*hi;cx.drawImage(DAYSUN,X-R0,Y-R0,R0*2,R0*2)}cx.globalAlpha=1}
   const cloudy=clouds(s,p,sx,sy,mx+lx*mr/w,my+ly*mr/h,ml);if(cloudy)cx.drawImage(cc,0,0,w,h*.74);
   // glare is made in the lens, so some of it spills over the clouds, and it dies when one covers the sun
   const k=vis*(1-occ*.95),ring=s.halo*open*(1-bow);
@@ -439,7 +441,10 @@ const stop=()=>playing&&setPlay(false);setPlay(false);
 $('play').onclick=()=>{if(!W)return;if(playing)setPlay(false);else if(!atNow)home();else{vel=0;setPlay(true)}};
 // the ticks are absolute; the sky drags like a surface, with a little momentum
 let held=null;
-const toPos=x=>{const r=track.getBoundingClientRect();return win()+clamp((x-r.left)/r.width)*SPAN};
+// sunrise and sunset in this place, as hours on the timeline; none where the sun stays up or down all day
+function suns(){const d=W.d;if(suns.w!==W){suns.w=W;suns.l=d.time.flatMap((t,i)=>{const a=d.sunrise[i],b=d.sunset[i];return b-a>600&&b-a<86000?[[a,'Sunrise'],[b,'Sunset']]:[]}).map(([t,n])=>({p:(t-W.h.time[0])/3600,t,n}))}return suns.l}
+const sunNear=(p,r)=>suns().find(e=>Math.abs(e.p-p)<=r);
+const toPos=x=>{const r=track.getBoundingClientRect(),p=win()+clamp((x-r.left)/r.width)*SPAN;return sunNear(p,SPAN*5/r.width)?.p??p};   // the slider catches on them
 track.addEventListener('pointerdown',e=>{if(!W||e.button)return;stop();vel=0;track.setPointerCapture(e.pointerId);held={t:1};go(toPos(e.clientX))});
 track.addEventListener('pointermove',e=>held?.t&&go(toPos(e.clientX)));
 $('grab').addEventListener('pointerdown',e=>{if(!W||e.button)return;closeSheet();stop();vel=0;$('grab').setPointerCapture(e.pointerId);held={x:e.clientX,p:pos,lx:e.clientX,lt:performance.now(),v:0}});
@@ -456,6 +461,7 @@ function drawTicks(){
   const cx=(hand-a)/SPAN*trackW,blue=mix([31,120,230],[114,181,255],night);
   for(let i=0;i<=n;i++){const x=1+i/n*(trackW-2),near=Math.exp(-((x-cx)**2)/(trackW<900?900:1500)),p=a+i*step,wet=at('_rain',p)+at('_snow',p)>.2,l=9+near*17;
     tg.strokeStyle=rgb(wet?blue:ink,wet?.55+near*.45:.24+near*.7);tg.lineWidth=1.500+near*.5;tg.beginPath();tg.moveTo(x,h/2-l/2);tg.lineTo(x,h/2+l/2);tg.stroke()}
+  for(const e of suns()){const x=1+(e.p-a)/SPAN*(trackW-2);if(x<3||x>trackW-3)continue;tg.fillStyle=rgb(mix([226,128,20],[255,186,92],night));tg.beginPath();tg.arc(x,h-4,3,Math.PI,0);tg.fill();tg.fillRect(x-5,h-3.500,10,1.200)}
   tg.strokeStyle=rgb(mix([229,56,59],[255,90,82],night));tg.lineWidth=2.500;tg.beginPath();tg.moveTo(clamp(cx,1,trackW-1),h/2-16);tg.lineTo(clamp(cx,1,trackW-1),h/2+16);tg.stroke();
   const b=$('bub');b.style.transform=`translateX(${clamp(cx-bubW/2,0,trackW-bubW).toFixed(1)}px)`;
 }
@@ -497,7 +503,7 @@ let sky0=null,told=false;
 function render(){
   if(!W)return;quiet=0;told=false;const s=sample(pos),d=dayIndex(pos),day=W.d,up=bodies(unix(pos),place.lat,place.lon).sun.alt>-.8;
   setTemp(deg(s.temp)+'°');sky0=s.code===0&&up?'Sunny':CODES[s.code]??'Unsettled';if($('cond').textContent!==sky0)$('cond').textContent=sky0;
-  const t=dayIndex(nowPos()),q=unix(Math.round(pos*4)/4),label=atNow?'Now':(d===t?'':(d===t+1?'Tom':F.day(q))+' ')+F.hour(unix(Math.round(pos)));
+  const sun=sunNear(pos,.13),t=dayIndex(nowPos()),q=unix(Math.round(pos*4)/4),label=atNow?'Now':(d===t?'':(d===t+1?'Tom':F.day(q))+' ')+(sun?sun.n+' '+F.clock(sun.t):Math.abs(q/3600%1)<1e-6||!F.clock(q).includes(':')?F.hour(q):F.clock(q));
   if($('bub').textContent!==label){$('bub').textContent=label;bubW=$('bub').offsetWidth}
   const[v,u]=speed(s.wind);
   html('facts',`<span>High <b>${deg(day.temperature_2m_max[d])}°</b></span><span>Low <b>${deg(day.temperature_2m_min[d])}°</b></span><span>Rain <b>${Math.round(s.prob)}%</b></span><span>Wind <b>${v} ${u}</b></span>`);
