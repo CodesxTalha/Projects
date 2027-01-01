@@ -339,7 +339,7 @@ function size(){
 const across=H=>.5+.36*Math.sin(clamp(H/1.750,-1,1)*Math.PI/2)*(place?.lat<0?-1:1);
 // How well the moon shows against the sky. At night, fully. By day the blue sky outshines it: a crescent is lost,
 // a half or fuller moon is a pale patch, and only when it stands high, clear of the bright haze near the horizon.
-const moonSeen=(sun,alt,phase)=>{const ill=.5-.5*Math.cos(phase*TAU);return smooth(-1,3,alt)*smooth(.03,.12,.5-Math.abs(phase-.5))*lerp(.24*smooth(.36,.80,ill)*smooth(8,32,alt),1,smooth(4,-7,sun))};
+const moonSeen=(sun,alt,phase)=>{const ill=.5-.5*Math.cos(phase*TAU);return smooth(-1,3,alt)*smooth(.025,.055,.5-Math.abs(phase-.5))*lerp(.24*smooth(.36,.80,ill)*smooth(8,32,alt),1,smooth(4,-7,sun))};
 const sunXY=s=>[across(s.b.sun.H),edge-.135-Math.sin(s.a*rad)*(vw>vh?.42:.31)/Math.max(.5,Math.sin(peak*rad))];
 const bg=off(1),bx=bg.getContext('2d',{alpha:false});
 function glow(c,x,y,r,col,a){const g=c.createRadialGradient(x,y,0,x,y,r);for(let i=0;i<=6;i++){const t=i/6;g.addColorStop(t,rgb(col,a*(1-t)**2.600))}c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
@@ -358,8 +358,8 @@ function draw(s){
   let lx=0,ly=0;const mr=u*.043*M.size;
   if(mk>.01){
     const S=s.b.sun,A=M.alt*rad,B=S.alt*rad,dz=S.az-M.az,real=Math.atan2(Math.cos(B)*Math.sin(dz),Math.sin(B)*Math.cos(A)-Math.cos(B)*Math.sin(A)*Math.cos(dz)),la=clamp(place?.lat??25,-89,89)*rad,north=Math.atan2(Math.sin(M.H),Math.tan(la)*Math.cos(M.dec)-Math.sin(M.dec)*Math.cos(M.H))-M.pa,
-      // by choice the moon is lit from the side (left when waning, right when waxing; mirrored in the south); its true angle only adds a lean
-      side=(E<Math.PI?1:-1)*(la<0?-1:1)*Math.PI/2,chi=side+.42*Math.sin(real-side),tilt=chi-real+north,sway=still.matches?0:1,lib=[M.lib[0]+sway*.09*Math.sin(clock*.30),M.lib[1]+sway*.03*Math.sin(clock*.21)];
+      // by choice the moon is lit from the side (left when waning, right when waxing; mirrored in the south); its true angle only adds a lean. Toward full there is no side to choose, so the face is turned exactly as it really is
+      side=(E<Math.PI?1:-1)*(la<0?-1:1)*Math.PI/2,want=side+.42*Math.sin(real-side)-real,chi=real+Math.atan2(Math.sin(want),Math.cos(want))*(1-smooth(.62,.93,.5-.5*Math.cos(E))),tilt=chi-real+north,sway=still.matches?0:1,lib=[M.lib[0]+sway*.09*Math.sin(clock*.30),M.lib[1]+sway*.03*Math.sin(clock*.21)];
     const r=u*.043*M.size,x=mx*w,y=my*h;{const o=.78*(1-(.5-.5*Math.cos(E)));lx=Math.sin(chi)*o;ly=-Math.cos(chi)*o}paintMoon(E,real-north,lib,Math.max(smooth(16,2,M.alt),smooth(-6,4,s.a)*.9),night);
     cx.globalCompositeOperation='lighter';if(night>.02){cx.globalCompositeOperation='source-over';cx.save();cx.beginPath();cx.arc(x,y,r*.98,0,TAU);cx.clip();cx.drawImage(bg,0,0,w,H);cx.restore();cx.globalCompositeOperation='lighter'}   // no stars in front of the moon
     cx.globalAlpha=mk;cx.save();cx.translate(x,y);cx.rotate(tilt);cx.imageSmoothingQuality='high';cx.drawImage(moonC,-r*1.020,-r*1.020,r*2.040,r*2.040);cx.restore();cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
