@@ -315,7 +315,7 @@ function paintMoon(E,ang,lib,low,dark){
   const key=[Math.round(E*40),Math.round(ang*40),Math.round(lib[0]*220),Math.round(lib[1]*220),Math.round(low*8),Math.round(dark*6)].join();if(key===moonKey)return;moonKey=key;
   const im=mg.createImageData(MN,MN),d=im.data,s=Math.abs(Math.sin(E)),LX=s*Math.sin(ang),LY=s*Math.cos(ang),LZ=-Math.cos(E),ill=.5+.5*LZ;
   const cl=Math.cos(lib[0]),sl=Math.sin(lib[0]),cb=Math.cos(lib[1]),sb=Math.sin(lib[1]),vx=cb*cl,vy=cb*sl,ux=-sb*cl,uy=-sb*sl;   // view and up; right is (-sl, cl, 0)
-  const SX=-sl*LX+ux*LY+vx*LZ,SY=cl*LX+uy*LY+vy*LZ,SZ=cb*LY+sb*LZ,expo=lerp(2.050,1.080,smooth(0,.75,ill)),earth=dark*.078*smooth(.56,.06,ill),T=[255,lerp(250,206,low),lerp(238,150,low)];
+  const SX=-sl*LX+ux*LY+vx*LZ,SY=cl*LX+uy*LY+vy*LZ,SZ=cb*LY+sb*LZ,expo=lerp(2.700,1.150,smooth(0,.75,ill)),earth=dark*.045*smooth(.56,.06,ill),T=[255,lerp(248,206,low),lerp(230,150,low)];
   for(let j=0,q=0;j<MN;j++)for(let i=0;i<MN;i++,q+=4){
     const x=((i+.5)/MN*2-1)*1.020,y=(1-(j+.5)/MN*2)*1.020,r2=x*x+y*y;if(r2>=1)continue;const z=Math.sqrt(1-r2);
     const X=-sl*x+ux*y+vx*z,Y=cl*x+uy*y+vy*z,Z=cb*y+sb*z,lon=Math.atan2(Y,X),lat=Math.asin(clamp(Z,-1,1)),a=clamp(lon/rad*2+202,1,MW-3),b=clamp(180-lat/rad*2,1,MH-3),I=a|0,J=b|0,fa=a-I,fb=b-J,o=J*MW+I;
@@ -352,14 +352,14 @@ function draw(s){
     const k=night*(1-smooth(.25,.85,s.cover))*(1-s.fog),turn=((W?skyPos:0)*.05%1+1)%1,H=h*edge;cx.globalAlpha=k*.8;cx.drawImage(field,turn*w,0,w,H);cx.drawImage(field,(turn-1)*w,0,w,H);
     cx.fillStyle='#fff';for(const[a,b,q,t,v]of STARS){cx.globalAlpha=k*(.35+q*.65)*(1-b)*(.72+.28*Math.sin(clock*(1.500+v*3)+t*40));cx.beginPath();cx.arc((a+turn)%1*w,b*h,(.55+q*1)*h/800,0,7);cx.fill()}cx.globalAlpha=1}
   // moon
-  let shine=null,lx=0,ly=0;
+  let lx=0,ly=0;const mr=u*.053*M.size;
   if(mk>.01){
     const S=s.b.sun,A=M.alt*rad,B=S.alt*rad,dz=S.az-M.az,real=Math.atan2(Math.cos(B)*Math.sin(dz),Math.sin(B)*Math.cos(A)-Math.cos(B)*Math.sin(A)*Math.cos(dz)),la=clamp(place?.lat??25,-89,89)*rad,north=Math.atan2(Math.sin(M.H),Math.tan(la)*Math.cos(M.dec)-Math.sin(M.dec)*Math.cos(M.H))-M.pa,
       // by choice the moon is lit from the side (left when waning, right when waxing; mirrored in the south); its true angle only adds a lean
       side=(E<Math.PI?1:-1)*(la<0?-1:1)*Math.PI/2,chi=side+.42*Math.sin(real-side),tilt=chi-real+north,sway=still.matches?0:1,lib=[M.lib[0]+sway*.09*Math.sin(clock*.30),M.lib[1]+sway*.03*Math.sin(clock*.21)];
     const r=u*.053*M.size,x=mx*w,y=my*h;{const o=.78*(1-(.5-.5*Math.cos(E)));lx=Math.sin(chi)*o;ly=-Math.cos(chi)*o}paintMoon(E,real-north,lib,Math.max(smooth(16,2,M.alt),smooth(-6,4,s.a)*.9),night);
     cx.globalCompositeOperation='lighter';if(night>.02){cx.globalCompositeOperation='source-over';cx.save();cx.beginPath();cx.arc(x,y,r*.98,0,TAU);cx.clip();cx.drawImage(bg,0,0,w,H);cx.restore();cx.globalCompositeOperation='lighter'}   // no stars in front of the moon
-    shine=k=>{cx.globalAlpha=mk*k;cx.save();cx.translate(x,y);cx.rotate(tilt);cx.imageSmoothingQuality='high';cx.drawImage(moonC,-r*1.020,-r*1.020,r*2.040,r*2.040);cx.restore();};shine(1);cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
+    cx.globalAlpha=mk;cx.save();cx.translate(x,y);cx.rotate(tilt);cx.imageSmoothingQuality='high';cx.drawImage(moonC,-r*1.020,-r*1.020,r*2.040,r*2.040);cx.restore();cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   // light around the sun, and the disc itself behind the clouds
   const bow=bowAt(W?skyPos:0,s)*smooth(.10,.2,Math.abs(sx-.5));
   if(bow>.01){bowImg||(bowImg=makeBow());const R=Math.min(Math.max(w*.95,h*edge*.88),h*edge*1.220),bx=w*(.5-(sx-.5)*.95),by=h*(edge-.02)+R*.72*s.a/42;cx.globalAlpha=bow;cx.drawImage(bowImg,bx-R,by-R,R*2,R*2*bowImg.height/bowImg.width);cx.globalAlpha=1}
@@ -367,15 +367,13 @@ function draw(s){
   land(mix(mix([252,253,255],l,.15*p.day),[255,216,200],p.warm*.72*(1-p.grey)));
   const R0=u*.60*(1+.004*Math.sin(clock*.7));
   if(vis>.01){if(hi<1&&up>0){cx.globalAlpha=vis*(1-hi);disc(X,Y,rs,s.a,hz,u*.045)}if(hi>0){cx.globalAlpha=vis*hi;cx.drawImage(DAYSUN,X-R0,Y-R0,R0*2,R0*2)}cx.globalAlpha=1}
-  const cloudy=clouds(s,p,sx,sy,mx,my,ml);if(cloudy)cx.drawImage(cc,0,0,w,h*.74);
-  // moonlight comes through thin cloud: the disc still shows, its glow spreads, and a faint coloured corona forms
-  if(shine&&ml>.01){
-    const r=u*.053*M.size,x=mx*w+lx*r,y=my*h+ly*r,o=cloudy?mocc:0,thin=4*o*(1-o);cx.globalCompositeOperation='lighter';
-    const ill=.5-.5*Math.cos(E),inside=lerp(lerp(1,.30,ill),1,o),halo=k=>glow(cx,x,y,r*lerp(2.400,4.600,o),[186,202,232],k*ml*lerp(.27,.40,o)*(1-o*.35));
-    for(const out of[1,0]){cx.save();cx.beginPath();if(out)cx.rect(0,0,w,h);cx.arc(mx*w,my*h,r,0,TAU);cx.clip('evenodd');halo(out?1:inside);cx.restore()}   // glare surrounds a bright disc, it does not bleach it
-    if(o>.02)shine(.62*o*(1-o*.55));
-    if(thin>.05){const R=r*3.300,g=cx.createRadialGradient(x,y,r*.9,x,y,R);for(const[t,c,a]of[[0,[200,214,240],.16],[.35,[226,214,190],.14],[.55,[214,150,110],.10],[.74,[110,140,190],.07],[1,[90,120,180],0]])g.addColorStop(t,rgb(c,a*thin*ml));cx.fillStyle=g;cx.fillRect(x-R,y-R,R*2,R*2)}
-    cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
+  const cloudy=clouds(s,p,sx,sy,mx+lx*mr/w,my+ly*mr/h,ml);if(cloudy)cx.drawImage(cc,0,0,w,h*.74);
+  // the moon stays behind the clouds; only its light reaches the front, scattered wide by thin cloud and stopped by thick
+  if(ml>.01){
+    const x=mx*w+lx*mr,y=my*h+ly*mr,o=cloudy?mocc:0,thin=4*o*(1-o),ill=.5-.5*Math.cos(E),R=mr*lerp(3,5,o),g=cx.createRadialGradient(x,y,0,x,y,R),k=ml*lerp(.20,.30,thin)*(1-smooth(.55,1,o)*.8);cx.globalCompositeOperation='lighter';
+    for(let i=0;i<=14;i++){const t=i/14,q=t*R/mr;g.addColorStop(t,rgb([196,206,226],k*(1-t)**2.600*lerp(1,smooth(.55,1.250,q)*.75+.25,ill*(1-o))))}cx.fillStyle=g;cx.fillRect(x-R,y-R,R*2,R*2);
+    if(thin>.05){const R=mr*3.300,g=cx.createRadialGradient(x,y,0,x,y,R);for(const[t,c,a]of[[0,[200,214,240],.07],[.35,[226,214,190],.09],[.55,[214,150,110],.06],[.74,[110,140,190],.04],[1,[90,120,180],0]])g.addColorStop(t,rgb(c,a*thin*ml));cx.fillStyle=g;cx.fillRect(x-R,y-R,R*2,R*2)}
+    cx.globalCompositeOperation='source-over'}
   // glare is made in the lens, so some of it spills over the clouds, and it dies when one covers the sun
   const k=vis*(1-occ*.95),ring=s.halo*open*(1-bow);
   if(ring>.01&&(hi>.02||ml>.02)){        // the same ring forms around a bright moon
@@ -402,7 +400,7 @@ function clouds(s,p,sx,sy,mx,my,ml){
   const cov=s.cover,some=cov>.03;if(!img||!some){occ*=.9;mocc*=.9;return false}
   const w=cc.width,h=cc.height,d=img.data,asp=vw/vh,th=lerp(.66,.12,Math.pow(cov,.8))+.42*(1-smooth(.02,.24,cov))-.50*smooth(.66,.95,cov),sheet=smooth(.7,1,cov),step=Math.ceil(h/12);
   rows(FC,row,Math.min(h,row+step));row+=step;let t=Math.min(1,row/h);
-  const day=p.day,lit=p.lit,dim=p.dim,al=lerp(.62,lerp(.94,.98,sheet),day)*(1-s.fog*.7),sunUp=smooth(-6,2,s.a)*(1-sheet*.85),wd=lerp(.30,.44,sheet),iw=1/wd,ks=smooth(-2,12,s.a);
+  const day=p.day,lit=p.lit,dim=p.dim,al=lerp(.62,lerp(.94,.98,sheet),day)*(1-s.fog*.7),sunUp=smooth(-6,2,s.a)*(1-sheet*.85),wd=lerp(.30,.44,sheet),iw=1/wd,mk=Math.min(1,ml*1.600),ks=smooth(-2,12,s.a);
   for(let j=0,o=0;j<h;j++){
     const y=j/h*.74,slide=w*(1.180-y*1.020)/(asp*.62),a0=clamp((drift-dA)*slide,-PAD,PAD-2),b0=clamp((drift-dB)*slide,-PAD,PAD-2),a1=Math.floor(a0),b1=Math.floor(b0),fa=a0-a1,fb=b0-b1,base=(j*(w+PAD*2)+PAD)*2;let qa=base+a1*2,qb=base+b1*2;
     const fade=1-smooth(edge-.30,edge-.03,y),top=1-(1-smooth(0,.24,y))*(.38+.06*p.grey)*day;
@@ -412,7 +410,7 @@ function clouds(s,p,sx,sy,mx,my,ml){
       const x=i/w,sA=FA[qa+1]+(FA[qa+3]-FA[qa+1])*fa,sh=sA+(FB[qb+1]+(FB[qb+3]-FB[qb+1])*fb-sA)*t,dx=(x-sx)*asp,dy=y-sy,r2=dx*dx+dy*dy,nr=1/(1+r2*16),near=nr*nr*sunUp,ex=(x-mx)*asp,ey=y-my,mr=1/(1+(ex*ex+ey*ey)*22),moon=mr*mr*ml;
       // sunlit tops and thin edges are bright, thick undersides are cool and shaded
       let v=.93-sh*1.900-thick*.16;v+=(.18+n*.75-v)*sheet;v+=near*(1-thick*.45)*.6;v=v<0?0:v>1?1:v;const e=near*(1-thick*.6)*(1-ks*.5);
-      d[o]=(dim[0]+(lit[0]-dim[0])*v+e*46+moon*120*(1.150-thick*.8))*top;d[o+1]=(dim[1]+(lit[1]-dim[1])*v+e*24+moon*126*(1.150-thick*.8))*top;d[o+2]=(dim[2]+(lit[2]-dim[2])*v+moon*128*(1.150-thick*.8))*top;d[o+3]=255*a*al*fade;
+      d[o]=(dim[0]+(lit[0]-dim[0])*v+e*46+moon*120*(1.150-thick*.8))*top;d[o+1]=(dim[1]+(lit[1]-dim[1])*v+e*24+moon*126*(1.150-thick*.8))*top;d[o+2]=(dim[2]+(lit[2]-dim[2])*v+moon*128*(1.150-thick*.8))*top;d[o+3]=255*a*fade*(al+(.97-al)*Math.min(1,mr*mr*1.300)*mk);
     }}
   const at=(x,y)=>d[((clamp(y/.74*h,0,h-1)|0)*w+(clamp(x*w,0,w-1)|0))*4+3]/255;occ=lerp(occ,at(sx,sy),.25);mocc=lerp(mocc,at(mx,my),.2);
   if(row>=h){const F=FA;FA=FB;FB=FC;FC=F;dA=dB;dB=fd;row=0;fd=drift}
