@@ -203,7 +203,7 @@ const G={day:['#64758b','#97a6b7','#d3dbe4'].map(hex),wet:['#4b5a6e','#74849a','
 function skyAt(p,live){
   const at=W?globalAt:k=>k==='_cover'?.25:k==='wind_speed_10m'?10:0,w=place||{lat:25,lon:-new Date().getTimezoneOffset()/4};
   const b=bodies(W?unix(p):Date.now()/1000,w.lat,w.lon),a=b.sun.alt;
-  const s={b,a,cover:at('_cover',p),rain:at('_rain',p),snow:at('_snow',p),fog:at('_fog',p),storm:at('_storm',p),wind:at('wind_speed_10m',p)};
+  const s={b,a,cover:at('_cover',p),rain:at('_rain',p),snow:at('_snow',p),fog:at('_fog',p),halo:at('_halo',p),storm:at('_storm',p),wind:at('wind_speed_10m',p)};
   if(live){const c=W.c;Object.assign(s,intensity(c.weather_code,c.precipitation),{cover:coverOf(c.weather_code,c.cloud_cover),wind:c.wind_speed_10m})}
   return s;
 }
@@ -253,6 +253,23 @@ function disc(X,Y,r,a,hz,soft){
   const f=dg.createRadialGradient(c,c,r*q*.72,c,c,r*q*1.300);for(let i=0;i<=6;i++)f.addColorStop(i/6,`rgba(0,0,0,${1-smooth(0,1,i/6)})`);dg.globalCompositeOperation='destination-in';dg.fillStyle=f;dg.fillRect(0,0,SN,SN);
   const y=v=>c+(v-Y)*q,m=dg.createLinearGradient(0,y(hz-soft),0,y(hz));for(const[t,k]of[[0,1],[.45,.86],[.8,.32],[1,0]])m.addColorStop(t,`rgba(0,0,0,${k})`);dg.globalCompositeOperation='destination-in';dg.fillStyle=m;dg.fillRect(0,0,SN,SN);
   cx.imageSmoothingQuality='high';cx.drawImage(discC,X-c/q,Y-c/q,SN/q,SN/q);cx.imageSmoothingQuality='low'}
+// A ring at 22 degrees: ice crystals in thin high cloud bend the light. Only when that cloud is there and nothing lower hides it.
+const haloOf=(code,low,mid,high)=>code<=2?smooth(18,45,high)*(1-.35*smooth(85,100,high))*(1-smooth(25,55,Math.max(low,mid))):0;
+let ringImg=null;
+function makeRing(){
+  const N=640,c=off(N),g=c.getContext('2d'),m=g.createImageData(N,N),d=m.data;
+  for(let j=0,o=0;j<N;j++)for(let i=0;i<N;i++,o+=4){
+    const x=(i+.5)/N*2-1,y=(j+.5)/N*2-1,r=Math.hypot(x,y)/.66,t=r-1;if(r>1.500)continue;      // r=1 is the sharp inner edge
+    const n=nz(x*.42+.2,y*.42+.55),f=nz(x*1.300+.6,y*1.300+.1),b=.42+.75*smooth(.25,.8,n)*(.7+.6*f)+.22*Math.abs(y/(r*.66+.01));
+    const I=smooth(-.022,.030,t)*(t<.03?1:Math.exp(-(t-.03)/.085))*.62+.10*Math.exp(-Math.abs(t)/.25)*smooth(1.500,1.100,r),a=I*b*smooth(1.500,1.250,r);
+    const red=1-smooth(-.01,.035,t),blue=smooth(.05,.16,t);d[o]=255-46*blue;d[o+1]=lerp(238,186,red)-12*blue;d[o+2]=lerp(222,142,red)+33*blue;d[o+3]=255*clamp(a)}
+  g.putImageData(m,0,0);return c}
+// Reflections between the glass of a lens: soft, uneven, never evenly spaced. Position along the line through the middle, size, strength, colour, hollow
+const GHOST=[[.46,.011,.15,[255,226,196],0],[.71,.030,.060,[196,226,214],.5],[.80,.017,.095,[214,222,255],.2],[1.290,.046,.045,[186,206,255],.75],[1.420,.014,.10,[206,255,232],0],[1.930,.070,.034,[214,190,255],.85]];
+function flare(X,Y,w,h,u,a){
+  let gx=w*.56-X,gy=h*edge*.52-Y;const l=Math.hypot(gx,gy)||1,far=Math.max(l,u*.26);gx*=far/l;gy*=far/l;
+  for(const[t,r,k,c,hollow]of GHOST){const x=X+gx*t,y=Y+gy*t,R=r*u,v=a*k*smooth(edge-.06,edge-.26,y/h);if(v<.004)continue;
+    const g=cx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,rgb(c,v*(1-hollow*.7)));g.addColorStop(.55,rgb(c,v*(1-hollow*.35)));g.addColorStop(.78,rgb(c,v));g.addColorStop(.9,rgb(mix(c,[255,190,150],.5),v*.55));g.addColorStop(1,rgb(c,0));cx.fillStyle=g;cx.fillRect(x-R,y-R,R*2,R*2)}}
 // 42 degrees of primary bow, a fainter reversed one outside it, and a brighter sky within
 let bowImg=null;
 function makeBow(){
@@ -360,9 +377,14 @@ function draw(s){
     if(thin>.05){const R=r*3.300,g=cx.createRadialGradient(x,y,r*.9,x,y,R);for(const[t,c,a]of[[0,[200,214,240],.16],[.35,[226,214,190],.14],[.55,[214,150,110],.10],[.74,[110,140,190],.07],[1,[90,120,180],0]])g.addColorStop(t,rgb(c,a*thin*ml));cx.fillStyle=g;cx.fillRect(x-R,y-R,R*2,R*2)}
     cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   // glare is made in the lens, so some of it spills over the clouds, and it dies when one covers the sun
-  const k=vis*(1-occ*.95);
+  const k=vis*(1-occ*.95),ring=s.halo*open*(1-bow);
+  if(ring>.01&&(hi>.02||ml>.02)){        // the same ring forms around a bright moon
+    ringImg||(ringImg=makeRing());const L=u*.60;cx.globalCompositeOperation='screen';
+    if(hi>.02&&vis){cx.globalAlpha=ring*hi*(1-occ*.5)*.60;cx.drawImage(ringImg,X-L,Y-L,L*2,L*2)}
+    if(ml>.02){cx.globalAlpha=ring*ml*.16*(.5-.5*Math.cos(E));cx.drawImage(ringImg,mx*w-L,my*h-L,L*2,L*2)}
+    cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   if(k>.01){
-    cx.globalCompositeOperation='screen';if(hi<1&&up>0){cx.globalAlpha=k*(1-hi)*smooth(0,.8,up)*.95;cx.drawImage(LOWSUN,X-R0,Y-R0,R0*2,R0*2)}
+    cx.globalCompositeOperation='screen';if(hi>.02)flare(X,Y,w,h,u,k*hi);if(hi<1&&up>0){cx.globalAlpha=k*(1-hi)*smooth(0,.8,up)*.95;cx.drawImage(LOWSUN,X-R0,Y-R0,R0*2,R0*2)}
     if(hi>0&&cloudy){cx.globalAlpha=k*hi*.45;cx.drawImage(DAYSUN,X-R0,Y-R0,R0*2,R0*2)}cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   if(flash>.02){const g=cx.createLinearGradient(0,0,0,h*edge);g.addColorStop(0,`rgba(225,232,255,${flash*.5})`);g.addColorStop(1,'rgba(225,232,255,0)');cx.fillStyle=g;cx.fillRect(0,0,w,h*edge)}
 }
@@ -452,6 +474,7 @@ function story(p,live){
   const up=bodies(unix(p),place.lat,place.lon).sun.alt>-.8;let j=i+1;
   if(isWet(s.code)||wet(i)){while(j<end&&wet(j))j++;const n=isSnow(s.code)?'Snow':s.code>=95?'Storms':'Rain';return j>=end?`${n} on and off for the rest of the day`:`${n} for now, easing by ${when(j)}`}
   if(bowAt(p,skyAt(p,live))>.4)return'Rain’s gone, look for a rainbow';
+  {const k=skyAt(p,live);if(k.halo>.55&&k.a>14&&k.cover<.7)return'Thin ice cloud, look for a ring round the sun'}
   while(j<end&&!wet(j))j++;if(j<end)return`${name(j)} on the way, around ${when(j)}`;
   if(s.code===45||s.code===48)return'Foggy out there, take it slow';
   if(s.gust>=50)return'Dry, but watch for strong gusts';
@@ -513,7 +536,7 @@ function frame(ms){
   const e=still.matches?1:1-Math.exp(-dt*6.500);skyPos+=gap*e;const moving=Math.abs(gap)>.004||playing||vel;
   hand=W?(Math.abs(pos-hand)>60?pos:hand+(pos-hand)*(still.matches?1:1-Math.exp(-dt*18))):0;
   const s=skyAt(W?clamp(skyPos,0,W.n-1):0,!!W&&atNow&&Math.abs(gap)<.1);
-  if(frame.s&&!still.matches)for(const k of['cover','rain','snow','fog','storm','wind'])s[k]=lerp(frame.s[k],s[k],1-Math.exp(-dt*(k==='cover'?1.700:3.500)));
+  if(frame.s&&!still.matches)for(const k of['cover','rain','snow','fog','storm','wind','halo'])s[k]=lerp(frame.s[k],s[k],1-Math.exp(-dt*(k==='cover'?1.700:3.500)));
   else if(!frame.born&&!still.matches){frame.born=true;s.cover=0}   // the first clouds gather as the page opens
   frame.s=s;
   // the page itself is either light or dark, and dissolves between them at dusk and dawn
@@ -544,12 +567,13 @@ async function get(url,ms=25000){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}
 }
-const HOURLY='temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,precipitation_probability,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility,surface_pressure';
+const HOURLY='temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,precipitation_probability,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility,surface_pressure';
 let noteT;function note(t,retry){const n=$('note');clearTimeout(noteT);n.classList.remove('gone');n.hidden=!t;n.textContent=t||'';if(retry){const b=document.createElement('button');b.textContent='Try again';b.onclick=()=>load(place);n.append(b)}else if(t)noteT=setTimeout(()=>n.classList.add('gone'),7000)}
 function use(f,a){
   const h=f.hourly;let n=h.time.length;while(n>50&&h.temperature_2m[n-1]==null)n--;
   h._rain=[];h._snow=[];h._fog=[];h._storm=[];h._cover=[];
   for(let i=0;i<n;i++){const q=intensity(h.weather_code[i],h.precipitation[i]);for(const k in q)h['_'+k].push(q[k]);h._cover.push(coverOf(h.weather_code[i],h.cloud_cover[i]))}
+  h._halo=h.weather_code.map((c,i)=>haloOf(c,h.cloud_cover_low?.[i]??100,h.cloud_cover_mid?.[i]??100,h.cloud_cover_high?.[i]??0));
   W={h,d:f.daily,c:f.current,n};A=a?.hourly??null;makeFormats(f.timezone);
 }
 let airWait=false;
