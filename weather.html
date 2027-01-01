@@ -164,8 +164,8 @@ const dayWord=d=>{const t=dayIndex(nowPos());return d===t?'Today':d===t+1?'Tomor
 const at=(k,p)=>{const a=W.h[k],i=Math.floor(clamp(p,0,W.n-1)),j=Math.min(i+1,W.n-1);return lerp(a[i]??a[j]??0,a[j]??a[i]??0,p-i)};
 function sample(p,live=atNow){
   const i=Math.round(clamp(p,0,W.n-1)),c=W.c;
-  const o={temp:at('temperature_2m',p),feels:at('apparent_temperature',p),hum:at('relative_humidity_2m',p),dew:at('dew_point_2m',p),wind:at('wind_speed_10m',p),gust:at('wind_gusts_10m',p),dir:W.h.wind_direction_10m[i]??0,uv:at('uv_index',p),vis:W.h.visibility[i],pre:at('surface_pressure',p),prob:W.h.precipitation_probability[i]??0,code:W.h.weather_code[i]??0};
-  if(live)Object.assign(o,{temp:c.temperature_2m,feels:c.apparent_temperature,hum:c.relative_humidity_2m,wind:c.wind_speed_10m,gust:c.wind_gusts_10m,dir:c.wind_direction_10m,pre:c.surface_pressure,code:c.weather_code});
+  const o={temp:at('temperature_2m',p),feels:at('apparent_temperature',p),hum:at('relative_humidity_2m',p),dew:at('dew_point_2m',p),wind:at('wind_speed_10m',p),gust:at('wind_gusts_10m',p),dir:W.h.wind_direction_10m[i]??0,uv:at('uv_index',p),vis:W.h.visibility[i],pre:at('surface_pressure',p),prob:W.h.precipitation_probability[i]??0,code:W.h.weather_code[i]??0,cc:W.h.cloud_cover[i]??0,deep:W.h._deep[i]??.4};
+  if(live)Object.assign(o,{temp:c.temperature_2m,feels:c.apparent_temperature,hum:c.relative_humidity_2m,wind:c.wind_speed_10m,gust:c.wind_gusts_10m,dir:c.wind_direction_10m,pre:c.surface_pressure,code:c.weather_code,cc:c.cloud_cover});
   return o;
 }
 
@@ -195,7 +195,14 @@ function bodies(s,lat,lon){
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k)];
 const rgb=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
 // the words and the sky share the weather code; cloud_cover only fine-tunes it
-function coverOf(code,cc){const[a,b]=code===0?[0,.04]:code===1?[.18,.28]:code===2?[.44,.56]:code===3?[.88,1]:code<51?[.7,.9]:code>=95?[.95,1]:(code>=80&&code<=86)?[.76,.9]:[.92,1];return lerp(a,b,clamp(cc/100))}
+function coverOf(code,cc){const[a,b]=code===0?[0,.04]:code===1?[.18,.28]:code===2?[.30,.76]:code===3?[.28,1]:code<51?[.7,.9]:code>=95?[.95,1]:(code>=80&&code<=86)?[.76,.9]:[.92,1];return lerp(a,b,clamp(cc/100))}
+// How deep the cloud is, 0 thin to 1 heavy. By day it is measured: the sunlight forecast to reach the ground against what a clear
+// sky would give with the sun at that height. In the dark, and with the sun very low, it is judged from the layers of cloud.
+function depthOf(h,i,w){
+  const c=k=>(h['cloud_cover_'+k]?.[i]??NaN)/100,L=clamp(.5*c('low')+.45*c('mid')+.15*c('high')),est=L===L?L:.4,g=h.shortwave_radiation_instant?.[i];if(g==null)return est;
+  const a=bodies(h.time[i],w.lat,w.lon).sun.alt,q=Math.sin(Math.max(a,3)*rad);return lerp(est,1-smooth(.06,.86,g/(1098*q*Math.exp(-.057/q))),smooth(4,10,a))}
+// the same cloud in words
+function wordOf(code,cc,deep){return code===2?(cc>=65?'Mostly cloudy':CODES[2]):code===3?(deep>=.78?'Heavy overcast':cc<92?'Cloudy':deep<.4?'Thin overcast':CODES[3]):CODES[code]??'Unsettled'}
 function intensity(code,mm=0){const s=isSnow(code),w=isWet(code);return{rain:w&&!s?clamp((code<=57?.2:.42)+mm*.16):0,snow:s?clamp(.45+mm*.35):0,fog:code===45||code===48?1:0,storm:code>=95?1:0}}
 // sun height, zenith, middle, low sky
 const PAL=[[-15,'#070d20','#101a38','#25335a'],[-8,'#0d1638','#20294f','#463d64'],[-3.500,'#222e5c','#6d4a72','#e0714e'],[.5,'#354576','#c45f5e','#ff8c46'],[5,'#40649c','#b88e90','#ffba78'],[12,'#235a9e','#5f90c4','#c9d8e2'],[30,'#174f93','#3a75b6','#93b9dc'],[90,'#134a8d','#346fb1','#8ab2d8']].map(([a,...c])=>[a,...c.map(hex)]);
@@ -204,15 +211,15 @@ const G={day:['#64758b','#97a6b7','#d3dbe4'].map(hex),wet:['#4b5a6e','#74849a','
 function skyAt(p,live){
   const at=W?globalAt:k=>k==='_cover'?.25:k==='wind_speed_10m'?10:0,w=place||{lat:25,lon:-new Date().getTimezoneOffset()/4};
   const b=bodies(W?unix(p):Date.now()/1000,w.lat,w.lon),a=b.sun.alt;
-  const s={b,a,cover:at('_cover',p),rain:at('_rain',p),snow:at('_snow',p),fog:at('_fog',p),halo:at('_halo',p),storm:at('_storm',p),wind:at('wind_speed_10m',p)};
+  const s={b,a,cover:at('_cover',p),rain:at('_rain',p),snow:at('_snow',p),fog:at('_fog',p),halo:at('_halo',p),deep:at('_deep',p),storm:at('_storm',p),wind:at('wind_speed_10m',p)};
   if(live){const c=W.c;Object.assign(s,intensity(c.weather_code,c.precipitation),{cover:coverOf(c.weather_code,c.cloud_cover),wind:c.wind_speed_10m})}
   return s;
 }
 const globalAt=at;
 function paint(s){                       // colours for this moment
   let i=0;const a=s.a;while(i<PAL.length-2&&PAL[i+1][0]<a)i++;
-  const k=smooth(0,1,clamp((a-PAL[i][0])/(PAL[i+1][0]-PAL[i][0]))),day=smooth(-6,5,a),grey=smooth(.6,.95,s.cover)*.93,wet=Math.max(s.rain,s.storm)*.8;
-  const warm=smooth(-7,-1,a)*(1-smooth(5,14,a)),ill=.5-.5*Math.cos(s.b.phase*TAU),moon=smooth(-3,-11,a)*smooth(-2,24,s.b.moon.alt)*Math.pow(ill,.8)*(1-s.fog*.5);
+  const k=smooth(0,1,clamp((a-PAL[i][0])/(PAL[i+1][0]-PAL[i][0]))),day=smooth(-6,5,a),grey=smooth(.72,.97,s.cover)*.93,wet=Math.max(s.rain,s.storm)*.8;
+  const warm=smooth(-7,-1,a)*(1-smooth(5,14,a))*(1-grey*lerp(.25,.9,s.deep)),ill=.5-.5*Math.cos(s.b.phase*TAU),moon=smooth(-3,-11,a)*smooth(-2,24,s.b.moon.alt)*Math.pow(ill,.8)*(1-s.fog*.5);
   const c=[1,2,3].map(j=>{let g=mix(G.night[j-1],mix(G.day[j-1],G.wet[j-1],wet),day);g=mix(g,PAL[i][j],warm*.28);return mix(mix(mix(PAL[i][j],PAL[i+1][j],k),MOONLIT[j-1],moon*.85),mix(g,MOONLIT[j-1],moon*.22),grey)});
   return{c,day,warm,grey,wet,moon,lit:mix(mix(mix([92,106,146],[150,168,204],moon),lerp2([255,255,255],lerp2([214,221,229],[172,183,196],wet),grey),day),[255,200,160],warm*.8),dim:mix(mix(mix([22,28,48],[38,54,88],moon),lerp2([158,186,224],lerp2([146,158,174],[100,113,131],wet),grey),day),[132,84,106],warm*.75)};
 }
@@ -347,7 +354,7 @@ const bg=off(1),bx=bg.getContext('2d',{alpha:false});
 function glow(c,x,y,r,col,a){const g=c.createRadialGradient(x,y,0,x,y,r);for(let i=0;i<=6;i++){const t=i/6;g.addColorStop(t,rgb(col,a*(1-t)**2.600))}c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
 function draw(s){
   const w=cv.width,h=cv.height,H=Math.ceil(h*Math.min(1,edge+.07)),p=paint(s),[z,m,l]=p.c;clock=performance.now()/1000;
-  const[sx,sy]=sunXY(s),X=sx*w,Y=sy*h,u=Math.min(w,h),open=(1-p.grey*.96)*(1-s.fog*.7),vis=s.a>-6?open:0,dusk=smooth(-9,-.5,s.a)*open,hi=smooth(5,19,s.a),hz=h*(edge-.15),rs=u*.054,first=smooth(-1.050,-.78,s.a),up=clamp((hz-Y+rs)/(rs*2))*first,night=1-smooth(-12,-5,s.a);
+  const[sx,sy]=sunXY(s),X=sx*w,Y=sy*h,u=Math.min(w,h),open=(1-p.grey*.96)*(1-s.fog*.7),vis=s.a>-6?(1-smooth(.8,.99,s.cover)*.97)*(1-s.fog*.7):0,dusk=smooth(-9,-.5,s.a)*open,hi=smooth(5,19,s.a),hz=h*(edge-.15),rs=u*.054,first=smooth(-1.050,-.78,s.a),up=clamp((hz-Y+rs)/(rs*2))*first,night=1-smooth(-12,-5,s.a);
   const M=s.b.moon,E=s.b.phase*TAU,mk=(moonIn=MT?Math.min(1,moonIn+.12):0)*moonSeen(s.a,M.alt,s.b.phase)*(1-s.fog*.8),mx=mk>.01?across(M.H):-9,my=edge-.12-Math.sin(M.alt*rad)*.42,ml=mk*(.42+.58*(.5-.5*Math.cos(E)))*night*(1+.07*Math.sin(clock*.7)+.03*Math.sin(clock*1.900));
   {const q=bg.width/w,W=bg.width,B=bg.height,U=u*q,hh=h*q;let g=bx.createLinearGradient(0,0,0,hh*edge);g.addColorStop(0,rgb(z));g.addColorStop(.55,rgb(m));g.addColorStop(1,rgb(l));bx.fillStyle=g;bx.fillRect(0,0,W,B);
     g=bx.createLinearGradient(0,0,0,hh*.2);g.addColorStop(0,`rgba(10,24,54,${.26*(1-(frame.n??0)*.7)})`);g.addColorStop(1,'rgba(10,24,54,0)');bx.fillStyle=g;bx.fillRect(0,0,W,hh*.2);   // keeps the header readable
@@ -372,6 +379,14 @@ function draw(s){
   const R0=u*.60*(1+.004*Math.sin(clock*.7));
   if(vis>.01){if(hi<1&&up>0){cx.globalAlpha=vis*(1-hi)*first;disc(X,Y,rs,s.a,hz,u*.045)}if(hi>0){cx.globalAlpha=vis*hi;cx.drawImage(DAYSUN,X-R0,Y-R0,R0*2,R0*2)}cx.globalAlpha=1}
   const cloudy=clouds(s,p,sx,sy,mx+lx*mr/w,my+ly*mr/h,ml,mx,my);if(cloudy)cx.drawImage(cc,0,0,w,h*.74);
+  // The sun through an unbroken sheet: a pale disc, each part thinned by the cloud in front of it. Deeper cloud leaves only the glow
+  const thru=cloudy?smooth(.8,.99,s.cover)*smooth(-1,7,s.a)*(1-s.fog):0;
+  if(thru>.01){
+    const r=u*.040,D=Math.ceil(r*3),q=D/2,a=veilI.data,soft=lerp(.10,.42,smooth(.1,.6,s.deep));let mean=0;if(mt.width!==D)mt.width=mt.height=D;mc.globalCompositeOperation='source-over';mc.clearRect(0,0,D,D);
+    for(let k=0;k<VN*VN;k++){a[k*4+3]=255*sunV[k];if((k/VN|0)>18&&(k/VN|0)<26&&k%VN>18&&k%VN<26)mean+=sunV[k]/49}
+    const g=mc.createRadialGradient(q,q,0,q,q,r*(1+soft)),c=mix([255,214,158],[255,254,248],smooth(3,16,s.a)),e=(1-soft)/(1+soft);for(let i=0;i<=6;i++)g.addColorStop(e+(1-e)*i/6,rgb(c,1-smooth(0,1,i/6)));mc.fillStyle=g;mc.fillRect(0,0,D,D);
+    vg.putImageData(veilI,0,0);mc.globalCompositeOperation='destination-in';mc.imageSmoothingQuality='high';mc.drawImage(veilC,sunX/cc.width*w-X+q,sunY/cc.height*.74*h-Y+q,VN/cc.width*w,VN/cc.height*.74*h);
+    cx.globalCompositeOperation='screen';cx.globalAlpha=thru*mean*.75;cx.drawImage(s.a>9?DAYSUN:LOWSUN,X-R0,Y-R0,R0*2,R0*2);cx.globalCompositeOperation='source-over';cx.globalAlpha=thru;cx.drawImage(mt,X-q,Y-q);cx.globalAlpha=1}
   // The moon is about half a million times brighter than the night sky, so its light is added last, thinned by the depth of cloud
   // in front of each part of it: white through thin cloud, then drowned in the glow, then gone. Never a grey outline.
   if(mk>.01){
@@ -410,23 +425,27 @@ function rows(F,a,b){
       const qx=(i/w-.5)*asp*k*.62+fd,wp=nz(qx*.6+.3,qy*.6-fd*.3)-.5,X=qx+wp*.16,Y=qy+wp*.12,b0=nz(X*.72,Y*.80),d0=nz(X*2.300+.4,Y*2.500+fd*.8),grow=nz(qx*.62-fd*1.100+.7,qy*.55+fd*.35)-.5;
       F[o]=b0*.76+d0*.24+grow*.26;F[o+1]=(b0-nz(X*.72,Y*.80-.05))*.8+(d0-nz(X*2.300+.4,Y*2.500+fd*.8-.05))*.30}}}
 const TB=f=>Float32Array.from({length:512},(_,i)=>f(i/25.600)),TS=TB(t=>1-Math.exp(-1.700*t)),T1=TB(t=>Math.exp(-.10*t)),T2=TB(t=>Math.exp(-.16*t)),T3=TB(t=>Math.exp(-.30*t));
-const VN=44,veil=new Float32Array(VN*VN),veilC=off(VN),vg=veilC.getContext('2d'),veilI=vg.createImageData(VN,VN),mt=off(1),mc=mt.getContext('2d'),fz=off(32),fc=fz.getContext('2d');let veilX=0,veilY=0;   // depth of cloud over the moon
+const VN=44,veil=new Float32Array(VN*VN),veilC=off(VN),vg=veilC.getContext('2d'),veilI=vg.createImageData(VN,VN),mt=off(1),mc=mt.getContext('2d'),fz=off(32),fc=fz.getContext('2d');let veilX=0,veilY=0,sunX=0,sunY=0;const sunV=new Float32Array(VN*VN);   // depth of cloud over the moon
 function clouds(s,p,sx,sy,mx,my,ml,ox,oy){
-  veilX=Math.round(ox*cc.width-VN/2);veilY=Math.round(oy/.74*cc.height-VN/2);veil.fill(0);
+  veilX=Math.round(ox*cc.width-VN/2);veilY=Math.round(oy/.74*cc.height-VN/2);veil.fill(0);sunX=Math.round(sx*cc.width-VN/2);sunY=Math.round(sy/.74*cc.height-VN/2);sunV.fill(0);
   const cov=s.cover,some=cov>.03;if(!img||!some){occ*=.9;mocc*=.9;return false}
-  const w=cc.width,h=cc.height,d=img.data,asp=vw/vh,th=lerp(.66,.12,Math.pow(cov,.8))+.42*(1-smooth(.02,.24,cov))-.50*smooth(.66,.95,cov),sheet=smooth(.7,1,cov),step=Math.ceil(h/12);
+  const w=cc.width,h=cc.height,d=img.data,asp=vw/vh,th=lerp(.66,.12,Math.pow(cov,.8))+.42*(1-smooth(.02,.24,cov))-.09*smooth(.54,.66,cov)-.45*smooth(.86,.98,cov),sheet=smooth(.8,.99,cov),step=Math.ceil(h/12);
   rows(FC,row,Math.min(h,row+step));row+=step;let t=Math.min(1,row/h);
-  const day=p.day,lit=p.lit,dim=p.dim,al=lerp(.62,lerp(.94,.98,sheet),day)*(1-s.fog*.7),sunUp=smooth(-6,2,s.a)*(1-sheet*.85),wd=lerp(.30,.44,sheet),iw=1/wd,rr=.043*Math.min(vw,vh)/vh*s.b.moon.size,r0=(rr*.66)**2,r1=(rr*.97)**2,hollow=.78*(.5-.5*Math.cos(s.b.phase*TAU))**2,solid=smooth(.1,.45,p.wet),ks=smooth(-2,12,s.a);
+  const day=p.day,lit=p.lit,dim=p.dim,al=lerp(.62,lerp(.94,.98,sheet),day)*(1-s.fog*.7),sunUp=smooth(-6,2,s.a)*(1-sheet*.85),
+    dp=Math.max(s.deep,smooth(0,.3,p.wet)),br=1+(lerp(1.10,.70,dp)-1)*sheet*day,v0=lerp(.06,.32,dp),v1=lerp(.92,.44,dp),mq=lerp(.7,1.6,s.deep),thru=sheet*smooth(-1,7,s.a)*(1-s.fog),gs=thru*lerp(.95,.34,dp),gc=lerp(.72,0,dp),g1=lerp(.42,.95,dp),cv1=lerp(.6,.25,dp),seen=1-smooth(.68,.92,dp),S0=lerp(.5,12,dp),sc=mix([255,206,150],[255,252,244],smooth(3,16,s.a)),wd=lerp(.30,.44,sheet),iw=1/wd,rr=.043*Math.min(vw,vh)/vh*s.b.moon.size,r0=(rr*.66)**2,r1=(rr*.97)**2,hollow=.78*(.5-.5*Math.cos(s.b.phase*TAU))**2,solid=smooth(.1,.45,p.wet),ks=smooth(-2,12,s.a);
   for(let j=0,o=0;j<h;j++){
     const y=j/h*.74,slide=w*(1.180-y*1.020)/(asp*.62),a0=clamp((drift-dA)*slide,-PAD,PAD-2),b0=clamp((drift-dB)*slide,-PAD,PAD-2),a1=Math.floor(a0),b1=Math.floor(b0),fa=a0-a1,fb=b0-b1,base=(j*(w+PAD*2)+PAD)*2;let qa=base+a1*2,qb=base+b1*2;
-    const fade=1-smooth(edge-.30,edge-.03,y),top=1-(1-smooth(0,.24,y))*(.38+.06*p.grey)*day;
+    const fade=1-smooth(edge-.30,edge-.03,y),top=(1-(1-smooth(0,.24,y))*lerp(.38,.30,p.grey*dp)*day)*br;
     for(let i=0;i<w;i++,o+=4,qa+=2,qb+=2){
       if(fade<=0){d[o+3]=0;continue}
       const nA=FA[qa]+(FA[qa+2]-FA[qa])*fa,n=nA+(FB[qb]+(FB[qb+2]-FB[qb])*fb-nA)*t;let a=(n-th)*iw;const deep=a;if(a<=0){d[o+3]=0;continue}a=a<0?0:a>1?1:a;const thick=a;a=a*a*(3-2*a);
-      const x=i/w,sA=FA[qa+1]+(FA[qa+3]-FA[qa+1])*fa,sh=sA+(FB[qb+1]+(FB[qb+3]-FB[qb+1])*fb-sA)*t,dx=(x-sx)*asp,dy=y-sy,r2=dx*dx+dy*dy,nr=1/(1+r2*16),near=nr*nr*sunUp,ex=(x+.5/w-mx)*asp,ey=y+.37/h-my,m2=ex*ex+ey*ey,t0=4.200*deep*Math.sqrt(deep),tau=(t0+(1+3.600*smooth(4.500,10.500,t0)-t0)*sheet*(1-solid)+sheet*solid*4)*fade,vi=i-veilX,vj=j-veilY;if(vi>=0&&vj>=0&&vi<VN&&vj<VN)veil[vj*VN+vi]=tau;
+      const x=i/w,sA=FA[qa+1]+(FA[qa+3]-FA[qa+1])*fa,sh=sA+(FB[qb+1]+(FB[qb+3]-FB[qb+1])*fb-sA)*t,dx=(x-sx)*asp,dy=y-sy,r2=dx*dx+dy*dy,nr=1/(1+r2*16),near=nr*nr*sunUp,ex=(x+.5/w-mx)*asp,ey=y+.37/h-my,m2=ex*ex+ey*ey,t0=4.200*deep*Math.sqrt(deep),tau=(t0+(1+3.600*smooth(4.500,10.500,t0)*mq-t0)*sheet*(1-solid)+sheet*solid*4)*fade,vi=i-veilX,vj=j-veilY;if(vi>=0&&vj>=0&&vi<VN&&vj<VN)veil[vj*VN+vi]=tau;
       // sunlit tops and thin edges are bright, thick undersides are cool and shaded
-      let v=.93-sh*1.900-thick*.16;v+=(.18+n*.75-v)*sheet;v+=near*(1-thick*.45)*.6;v=v<0?0:v>1?1:v;const e=near*(1-thick*.6)*(1-ks*.5);
+      let v=.93-sh*1.900-thick*.16;v+=(v0+n*v1-v)*sheet;v+=near*(1-thick*.45)*.6;v=v<0?0:v>1?1:v;const e=near*(1-thick*.6)*(1-ks*.5);
       let A=a*al*fade,R=(dim[0]+(lit[0]-dim[0])*v+e*46)*top,G=(dim[1]+(lit[1]-dim[1])*v+e*24)*top,B=(dim[2]+(lit[2]-dim[2])*v)*top;
+      if(gs>.01){                          // daylight through the sheet: strongest in front of the sun, where the cloud is thinnest
+        const c=n<.25?0:n>.8?1:(n-.25)/.55,f0=1/(1+r2*130),f1=1/(1+r2*14),g=gs*(gc*f0*Math.sqrt(f0)+g1*f1)*(1.12-c*cv1);R+=(sc[0]-R)*g;G+=(sc[1]-G)*g;B+=(sc[2]-B)*g;
+        const ui=i-sunX,uj=j-sunY;if(ui>=0&&uj>=0&&ui<VN&&uj<VN)sunV[uj*VN+ui]=Math.exp(-.42*S0*(.66+.6*c))*fade*seen}
       if(ml>.01){
         const q=Math.min(511,tau*25.600|0),far=1/(1+m2*9),w0=1/(1+m2*420),w1=1/(1+m2*60),k=1-ml*.34*(1-far),S=TS[q]*fade*ml,rim=m2<.026?smooth(.0015,.006,m2)*(1-smooth(.008,.026,m2))*S*T3[q]*.030:0;
         let g=S*(.50*w0*Math.sqrt(w0)*T3[q]+.30*w1*Math.sqrt(w1)*T2[q]+.07*far*T1[q]);if(m2<r1)g*=1-hollow*(1-solid)*T1[q]*(1-smooth(r0,r1,m2));
@@ -504,7 +523,7 @@ function story(p,live){
   if(s.uv>=6)return'Dry with strong sun, wear sunscreen';
   if(s.feels-s.temp<=-3)return`Dry, but it feels more like ${deg(s.feels)}°`;
   if(s.feels-s.temp>=3)return`Dry and humid, it feels like ${deg(s.feels)}°`;
-  return s.code<=1?(up?'Clear skies and no rain in sight':'A clear, dry night ahead'):s.code===2?(up?'Some cloud, some sun, and no rain':'Drifting cloud and a dry night'):(up?'Grey but dry for the day ahead':'Cloudy and dry through the night');
+  return s.code<=1?(up?'Clear skies and no rain in sight':'A clear, dry night ahead'):s.code===2?(up?'Some cloud, some sun, and no rain':'Drifting cloud and a dry night'):(up?(s.deep<.4?'Dry, with the sun glowing through thin cloud':s.deep>=.78?'Dry, but thick cloud hides the sun':'Grey but dry for the day ahead'):'Cloudy and dry through the night');
 }
 const AQW=['Good','Moderate','Sensitive','Unhealthy','Very poor','Hazardous'],AQ=[50,100,150,200,300,1e9],COMP=['N','NE','E','SE','S','SW','W','NW'];
 
@@ -525,7 +544,7 @@ function setLine(t,words){
 let sky0=null,told=false;
 function render(){
   if(!W)return;quiet=0;told=false;const s=sample(pos),d=dayIndex(pos),day=W.d,up=bodies(unix(pos),place.lat,place.lon).sun.alt>-.8;
-  setTemp(deg(s.temp)+'°');sky0=s.code===0&&up?'Sunny':CODES[s.code]??'Unsettled';if($('cond').textContent!==sky0)$('cond').textContent=sky0;
+  setTemp(deg(s.temp)+'°');sky0=s.code===0&&up?'Sunny':wordOf(s.code,s.cc,s.deep);if($('cond').textContent!==sky0)$('cond').textContent=sky0;
   const sun=sunNear(pos,.13),t=dayIndex(nowPos()),q=unix(Math.round(pos*4)/4),label=atNow?'Now':(d===t?'':(d===t+1?'Tom':F.day(q))+' ')+(sun?sun.n+' '+F.clock(sun.t):Math.abs(q/3600%1)<1e-6||!F.clock(q).includes(':')?F.hour(q):F.clock(q));
   if($('bub').textContent!==label){$('bub').textContent=label;bubW=$('bub').offsetWidth}
   const[v,u]=speed(s.wind);
@@ -559,7 +578,7 @@ function frame(ms){
   const e=still.matches?1:1-Math.exp(-dt*6.500);skyPos+=gap*e;const moving=Math.abs(gap)>.004||playing||vel;
   hand=W?(Math.abs(pos-hand)>60?pos:hand+(pos-hand)*(still.matches?1:1-Math.exp(-dt*18))):0;
   const s=skyAt(W?clamp(skyPos,0,W.n-1):0,!!W&&atNow&&Math.abs(gap)<.1);
-  if(frame.s&&!still.matches)for(const k of['cover','rain','snow','fog','storm','wind','halo'])s[k]=lerp(frame.s[k],s[k],1-Math.exp(-dt*(k==='cover'?1.700:3.500)));
+  if(frame.s&&!still.matches)for(const k of['cover','rain','snow','fog','storm','wind','halo','deep'])s[k]=lerp(frame.s[k],s[k],1-Math.exp(-dt*(k==='cover'?1.700:3.500)));
   else if(!frame.born&&!still.matches){frame.born=true;s.cover=0}   // the first clouds gather as the page opens
   frame.s=s;
   // the page itself is either light or dark, and dissolves between them at dusk and dawn
@@ -590,12 +609,13 @@ async function get(url,ms=25000){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}
 }
-const HOURLY='temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,precipitation_probability,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility,surface_pressure';
+const HOURLY='temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,precipitation_probability,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,shortwave_radiation_instant,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility,surface_pressure';
 let noteT;function note(t,retry){const n=$('note');clearTimeout(noteT);n.classList.remove('gone');n.hidden=!t;n.textContent=t||'';if(retry){const b=document.createElement('button');b.textContent='Try again';b.onclick=()=>load(place);n.append(b)}else if(t)noteT=setTimeout(()=>n.classList.add('gone'),7000)}
 function use(f,a){
   const h=f.hourly;let n=h.time.length;while(n>50&&h.temperature_2m[n-1]==null)n--;
   h._rain=[];h._snow=[];h._fog=[];h._storm=[];h._cover=[];
   for(let i=0;i<n;i++){const q=intensity(h.weather_code[i],h.precipitation[i]);for(const k in q)h['_'+k].push(q[k]);h._cover.push(coverOf(h.weather_code[i],h.cloud_cover[i]))}
+  h._deep=h.time.map((t,i)=>depthOf(h,i,place));
   h._halo=h.weather_code.map((c,i)=>haloOf(c,h.cloud_cover_low?.[i]??100,h.cloud_cover_mid?.[i]??100,h.cloud_cover_high?.[i]??0));
   W={h,d:f.daily,c:f.current,n};A=a?.hourly??null;makeFormats(f.timezone);
 }
