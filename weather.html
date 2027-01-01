@@ -340,7 +340,7 @@ function size(){
   cv.width=Math.round(vw*q);cv.height=Math.round(vh*q);bg.width=240;bg.height=Math.ceil(240*vh/vw*Math.min(1,edge+.07));
   const w=Math.round((vw>vh?460:270)*(lite?.66:1)),h=Math.round(w*vh*.74/vw);cc.width=w;cc.height=h;img=cg.createImageData(w,h);
   const n=(w+PAD*2)*h*2;for(const L of DECK){L.A=new Float32Array(n);L.B=new Float32Array(n);L.C=new Float32Array(n);L.N=new Float32Array(w);L.S=new Float32Array(w);L.row=0;L.fd=L.dA=L.dB=drift*L.sp;rows(L,L.A,0,h);L.B.set(L.A)}
-  const fq=Math.min(devicePixelRatio||1,1.500);fall.width=Math.round(vw*fq);fall.height=Math.round(vh*.74*fq);
+  const fq=Math.min(devicePixelRatio||1,1.500,(lite?1000:1600)/Math.max(vw,vh));fall.width=Math.round(vw*fq);fall.height=Math.round(vh*.74*fq);
   if(frame.s)draw(frame.s);
 }
 const across=H=>.5+.36*Math.sin(clamp(H/1.750,-1,1)*Math.PI/2)*(place?.lat<0?-1:1);
@@ -480,19 +480,56 @@ function clouds(s,p,sx,sy,mx,my,ml,ox,oy){
     }}
   const at=(x,y)=>d[((clamp(y/.74*h,0,h-1)|0)*w+(clamp(x*w,0,w-1)|0))*4+3]/255;occ=lerp(occ,at(sx,sy),.25);mocc=lerp(mocc,at(mx,my),.2);
   for(const L of DECK)if(L.row>=h){const F=L.A;L.A=L.B;L.B=L.C;L.C=F;L.dA=L.dB;L.dB=L.fd;L.row=0;L.fd=drift*L.sp}
-  cg.putImageData(img,0,0);return true;
+  cg.putImageData(img,0,0);if(s.rain>.1)shafts(s,p);return true;
 }
 let grain=null;
 // fine grain keeps the long gradients free of banding
 {const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),m=g.createImageData(128,128);for(let i=0;i<m.data.length;i+=4){m.data[i]=m.data[i+1]=m.data[i+2]=Math.random()*255;m.data[i+3]=255}g.putImageData(m,0,0);grain=cx.createPattern(c,'repeat')}
 
 /* ---------- rain and snow ---------- */
-const fall=$('fall');fall.style.display='none';const fx=fall.getContext('2d'),drops=[],flakes=[];let fallOn=false;const rnd=(a,b)=>a+Math.random()*(b-a);
+const fall=$('fall');fall.style.display='none';const fx=fall.getContext('2d'),flakes=[];let fallOn=false;const rnd=(a,b)=>a+Math.random()*(b-a);
+/* Each drop has a distance and a size; the rest follows. Bigger drops fall faster (3 m/s in drizzle, 9 m/s in a downpour), and a
+   drop twice as far crosses the view at half the speed, with a streak half as long and half as thick. There is more air far away than
+   close by, so most drops are fine and faint and only a few streak past, out of focus. */
+// Streaks are written straight into pixels: thousands of scaled images would crawl without a GPU, this takes a millisecond or two.
+const TAPER=Float32Array.from({length:65},(_,i)=>{const v=i/64;return smooth(0,.55,v)*(1-smooth(.90,1,v))*(.45+.55*v)});let rim=null,rpx=null;
+function streak(x,y0,l,wd,lean,a,ink,W,H){     // x: where it ends, y0: top, a: 0 to 255
+  const r=wd*.62,ir=1/r,A=Math.max(0,Math.ceil(y0)),B=Math.min(H-1,Math.floor(y0+l)),q=64/l;
+  for(let y=A;y<=B;y++){const k=a*TAPER[(y-y0)*q|0],c=x-(y0+l-y)*lean,b=Math.min(W-1,Math.floor(c+r)),o=y*W;
+    for(let i=Math.max(0,Math.ceil(c-r));i<=b;i++){const d=i<c?c-i:i-c,n=(rpx[o+i]>>>24)+k*(1-d*ir);rpx[o+i]=(n>255?255:n)<<24|ink}}}
+const rain=[];let gust=0;
+function drawRain(s,dt,w,h,sl){
+  gust+=dt;const big=smooth(.15,.95,s.rain),V=lerp(3.400,9.200,Math.pow(big,.7)),wind=s.wind*(.85+.3*nz(gust*.021,.3)),lean=clamp(wind*.085/V,.015,.42),n=Math.round(lerp(460,1900,big)*clamp(w/h/1.800,.34,1.200)*(lite?.6:1));
+  while(rain.length<n){const d=1.900+13.500*Math.pow(Math.random(),.50);rain.push({x:Math.random(),y:Math.random(),d,q:rnd(.7,1.300),a:1})}
+  if(rim?.width!==w||rim.height!==h){rim=fx.createImageData(w,h);rpx=new Uint32Array(rim.data.buffer)}rpx.fill(0);
+  const reach=w+lean*h,night=smooth(0,-9,s.a),light=255*lerp(1,.62,night)*(1+flash*1.300),land=Math.min(1.100,edge/.74),u=h/650;
+  for(let i=0;i<n;i++){const p=rain[i],near=p.d<3.300,v=V*(.75+.25*p.q)/(1.150*p.d);p.y+=v*dt;
+    const l=v*h*lerp(.046,.056,big)*(near?1.100:1);
+    if(p.y*h-l>h){p.y=-rnd(0,.25);p.x=Math.random();p.a=lerp(.45,1.300,smooth(.3,.7,nz(p.x*.5+gust*.045,gust*.10)))}        // it comes in waves, not evenly
+    const tw=lerp(.9,2.300,big)*p.q*u*(near?8:6)/p.d,wd=Math.max(1.650*Math.max(u,.9),tw),thin=Math.min(1,tw/wd*1.500),y=p.y*h,x=p.x*reach-lean*(h-y),low=smooth(land-.30,land-.04,p.y);
+    const a=p.a*(near?.22:.50*Math.exp(-p.d*.055)+.05)*(.42+.58*thin)*light;   // air and finer rain in between dull the far ones
+    // against the bright low sky a drop is darker than what is behind it
+    if(low<.5)streak(x,y-l,l,wd,lean,a*(1-low*2),0xfaf2ec,w,h);else if(night<.5)streak(x,y-l,l,wd,lean,a*.6*(low-.5)*(1-smooth(land+.02,land+.16,p.y)),0x786254,w,h)}
+  fx.putImageData(rim,0,0)}
+// Rain further off is not seen as drops but as grey shafts hanging under the cloud, drifting with it. Painted into the small cloud image, so it costs almost nothing
+const shaftC=off(256,96),sg=shaftC.getContext('2d'),shaftM=(()=>{const c=off(256,96),g=c.getContext('2d'),m=g.createImageData(256,96);
+  for(let j=0,o=0;j<96;j++)for(let i=0;i<256;i++,o+=4){const u=i/256,v=j/95,b=nz(u,.31+v*.05),f=nz(u*5,.7+v*.10),k=nz(u*15,.2+v*.16);m.data[o]=m.data[o+1]=m.data[o+2]=255;
+    m.data[o+3]=255*smooth(.40,.78,b+(f-.5)*.34+(k-.5)*.16)*smooth(0,.45,v+(f-.5)*.3)*(1-smooth(.82,1,v))}
+  g.putImageData(m,0,0);return c})();
+function shafts(s,p){
+  const w=cc.width,h=cc.height,k=smooth(.12,.8,s.rain)*(1-s.fog*.6),lean=clamp(s.wind*.0045,.02,.26);if(k<.02)return;
+  const c=p.day>.02?mix(mix(p.dim,[40,52,70],.34),[16,24,44],1-p.day):mix([14,20,38],[52,70,104],p.moon);
+  sg.globalCompositeOperation='source-over';sg.clearRect(0,0,256,96);sg.drawImage(shaftM,0,0);sg.globalCompositeOperation='source-in';sg.fillStyle=rgb(c);sg.fillRect(0,0,256,96);
+  // a downpour fills the air and washes out everything behind it
+  const mist=smooth(.6,1,s.rain)*(1-s.fog)*.62;if(mist>.01){const g=cg.createLinearGradient(0,0,0,h),m=p.day>.02?mix(p.c[1],[16,24,44],(1-p.day)*.6):p.c[1];g.addColorStop(0,rgb(m,mist*.25));g.addColorStop(.75,rgb(m,mist));g.addColorStop(1,rgb(m,mist));cg.globalCompositeOperation='source-atop';cg.fillStyle=g;cg.fillRect(0,0,w,h)}
+  const y=h*.24,H=h*Math.min(1,edge/.74)-y+h*.04;cg.globalCompositeOperation='source-atop';
+  for(const[z,v,a,top]of[[1.300,.30,.50,0],[2.200,.62,.42,-.10]]){const W=w*z,x=((drift*v*w+W*a)%W+W)%W;cg.globalAlpha=k*a;cg.setTransform(1,0,lean,1,-lean*(y+H),0);for(let X=x-W*2;X<w+lean*h*2;X+=W)cg.drawImage(shaftC,X,y+top*h,W+.5,H-top*h)}
+  cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.globalCompositeOperation='source-over'}
 function drawFall(s,dt){
-  if(s.rain<.02&&s.snow<.02){if(fallOn){fall.style.display='none';fallOn=false}return}if(!fallOn){fall.style.display='';fallOn=true}
-  const w=fall.width,h=fall.height,q=h/700,ar=clamp(w/h/1.800,.35,1.300),nR=s.rain*760*ar|0,nS=s.snow*620*ar|0,sl=clamp(s.wind/120,.02,.4);fx.clearRect(0,0,w,h);fx.lineCap='round';
-  while(drops.length<nR)drops.push({x:rnd(-.3,1.1),y:rnd(0,1),z:Math.random()});while(flakes.length<nS)flakes.push({x:rnd(-.1,1.1),y:rnd(0,1),z:Math.random()**1.600,p:rnd(0,6)});
-  for(let b=0;b<3;b++){fx.beginPath();for(let i=0;i<nR;i++){const d=drops[i];if((d.z*3|0)!==b)continue;const v=1.200+d.z*1.200;d.y+=v*dt;d.x+=v*dt*sl*h/w;if(d.y>1.05){d.y=-rnd(.02,.2);d.x=rnd(-.35,1.05)}const l=(12+d.z*30)*q;fx.moveTo(d.x*w,d.y*h);fx.lineTo(d.x*w-l*sl,d.y*h-l)}fx.strokeStyle=`rgba(255,255,255,${.16+b*.12})`;fx.lineWidth=(.8+b*.4)*q;fx.stroke()}
+  if(s.rain<.02&&s.snow<.02){if(fallOn){fall.style.display='none';fallOn=false}return}if(!fallOn){fall.style.display='';fallOn=true}const mask=s.snow<.02?'none':'';if(fall.style.maskImage!==mask)fall.style.maskImage=fall.style.webkitMaskImage=mask;
+  const w=fall.width,h=fall.height,q=h/700,ar=clamp(w/h/1.800,.35,1.300),nS=s.snow*620*ar|0,sl=clamp(s.wind/120,.02,.4);fx.clearRect(0,0,w,h);fx.lineCap='round';
+  while(flakes.length<nS)flakes.push({x:rnd(-.1,1.1),y:rnd(0,1),z:Math.random()**1.600,p:rnd(0,6)});
+  if(s.rain>=.02)drawRain(s,dt,w,h,sl);
   for(let b=0;b<3;b++){fx.beginPath();for(let i=0;i<nS;i++){const f=flakes[i];if((f.z*3|0)!==b)continue;f.p+=dt;f.y+=(.04+f.z*.10)*dt;f.x+=(Math.sin(f.p)*.012+sl*.07*(.4+f.z))*dt;if(f.y>1.03){f.y=-.03;f.x=rnd(-.2,1)}if(f.x>1.05)f.x-=1.150;const r=(1+f.z*3.200)*q;fx.moveTo(f.x*w+r,f.y*h);fx.arc(f.x*w,f.y*h,r,0,7)}fx.fillStyle=`rgba(255,255,255,${[.6,.75,.5][b]})`;fx.fill()}
 }
 
