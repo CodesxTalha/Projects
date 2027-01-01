@@ -219,9 +219,9 @@ const globalAt=at;
 function paint(s){                       // colours for this moment
   let i=0;const a=s.a;while(i<PAL.length-2&&PAL[i+1][0]<a)i++;
   const k=smooth(0,1,clamp((a-PAL[i][0])/(PAL[i+1][0]-PAL[i][0]))),day=smooth(-6,5,a),grey=smooth(.72,.97,s.cover)*.93,wet=Math.max(s.rain,s.storm)*.8;
-  const warm=smooth(-7,-1,a)*(1-smooth(5,14,a))*(1-grey*lerp(.25,.9,s.deep)),ill=.5-.5*Math.cos(s.b.phase*TAU),moon=smooth(-3,-11,a)*smooth(-2,24,s.b.moon.alt)*Math.pow(ill,.8)*(1-s.fog*.5);
+  const warm=smooth(-7,-1,a)*(1-smooth(5,14,a))*(1-grey*lerp(.25,.9,s.deep)),ill=.5-.5*Math.cos(s.b.phase*TAU),moon=smooth(-3,-11,a)*smooth(-2,24,s.b.moon.alt)*Math.pow(ill,.8)*(1-s.fog*.5)*(1-.6*wet);
   const c=[1,2,3].map(j=>{let g=mix(G.night[j-1],mix(G.day[j-1],G.wet[j-1],wet),day);g=mix(g,PAL[i][j],warm*.28);return mix(mix(mix(PAL[i][j],PAL[i+1][j],k),MOONLIT[j-1],moon*.85),mix(g,MOONLIT[j-1],moon*.22),grey)});
-  return{c,day,warm,grey,wet,moon,lit:mix(mix(mix([92,106,146],[150,168,204],moon),lerp2([255,255,255],lerp2([214,221,229],[172,183,196],wet),grey),day),[255,200,160],warm*.8),dim:mix(mix(mix([22,28,48],[38,54,88],moon),lerp2([158,186,224],lerp2([146,158,174],[100,113,131],wet),grey),day),[132,84,106],warm*.75)};
+  return{c,day,warm,grey,wet,moon,lit:mix(mix(mix([44,52,78],[150,168,204],moon),lerp2([255,255,255],lerp2([214,221,229],[172,183,196],wet),grey),day),[255,200,160],warm*.8),dim:mix(mix(mix([19,24,42],[38,54,88],moon),lerp2([158,186,224],lerp2([146,158,174],[100,113,131],wet),grey),day),[132,84,106],warm*.75)};
 }
 const lerp2=mix;
 const cv=$('sky'),cx=cv.getContext('2d',{alpha:false}),off=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -448,7 +448,9 @@ function clouds(s,p,sx,sy,mx,my,ml,ox,oy){
   for(const L of DECK){const e=Math.min(h,L.row+Math.ceil(h/L.div));rows(L,L.C,L.row,e);L.row=e}
   const[near,mid,far]=DECK,tN=near.row/h,tM=mid.row/h,tF=far.row/h;
   const day=p.day,lit=p.lit,dim=p.dim,al=lerp(.62,lerp(.94,.98,sheet),day)*(1-s.fog*.7),sunUp=smooth(-6,2,s.a)*(1-sheet*.85),
-    dp=Math.max(s.deep,smooth(0,.3,p.wet)),br=1+(lerp(1.10,.70,dp)-1)*sheet*day,v0=lerp(.06,.32,dp),v1=lerp(.92,.44,dp),mq=lerp(.7,1.6,s.deep),thru=sheet*smooth(-1,7,s.a)*(1-s.fog),gs=thru*lerp(.95,.34,dp),gc=lerp(.72,0,dp),g1=lerp(.42,.95,dp),cv1=lerp(.6,.25,dp),seen=1-smooth(.68,.92,dp),S0=lerp(.5,12,dp),sc=mix([255,206,150],[255,252,244],smooth(3,16,s.a)),wd=lerp(.30,.44,sheet),iw=1/wd,rr=.043*Math.min(vw,vh)/vh*s.b.moon.size,r0=(rr*.66)**2,r1=(rr*.97)**2,hollow=.78*(.5-.5*Math.cos(s.b.phase*TAU))**2,solid=smooth(.1,.45,p.wet),ks=smooth(-2,12,s.a);
+    dp=Math.max(s.deep,smooth(0,.3,p.wet)),br=1+(lerp(1.10,.70,dp)-1)*sheet*day,v0=lerp(.06,.32,dp),v1=lerp(.92,.44,dp),mq=lerp(.7,1.6,s.deep),thru=sheet*smooth(-1,7,s.a)*(1-s.fog),gs=thru*lerp(.95,.34,dp)*(1-.86*smooth(.04,.24,p.wet)),gc=lerp(.72,0,dp),g1=lerp(.42,.95,dp),cv1=lerp(.6,.95,dp),seen=1-smooth(.68,.92,dp),S0=lerp(.5,12,dp),sc=mix([255,206,150],[255,252,244],smooth(3,16,s.a)),wd=lerp(.30,.44,sheet),iw=1/wd,rr=.043*Math.min(vw,vh)/vh*s.b.moon.size,r0=(rr*.66)**2,r1=(rr*.97)**2,hollow=.78*(.5-.5*Math.cos(s.b.phase*TAU))**2,solid=smooth(.1,.45,p.wet),ks=smooth(-2,12,s.a);
+  // rain cloud: no spot of sun in it. What light there is comes through wherever the cloud is thin, and goes where the thin part goes
+  const rw=smooth(.04,.24,p.wet);
   for(let j=0,o=0;j<h;j++){
     const y=j/h*.74,fade=1-smooth(edge-.30,edge-.03,y),top=(1-(1-smooth(0,.24,y))*lerp(.38,.30,p.grey*dp)*day)*br;
     const cool=.085*(1-smooth(0,.24,y))*day*(1-p.warm);
@@ -459,12 +461,12 @@ function clouds(s,p,sx,sy,mx,my,ml,ox,oy){
       const n=mid.N[i],deep=(n-th)*iw,x=i/w,dx=(x-sx)*asp,dy=y-sy,r2=dx*dx+dy*dy,nr=1/(1+r2*16),glow=nr*nr*sunUp;
       if(alF>.01&&aN<1){let a=(far.N[i]-thF)*3;if(a>0){a=a>1?1:a;a=a*a*(3-2*a)*alF*fade;const v=.80+glow*.3;tau=a*.5;A=a;R=(dim[0]+(lit[0]-dim[0])*v)*top*a;G=(dim[1]+(lit[1]-dim[1])*v)*top*a;B=(dim[2]+(lit[2]-dim[2])*v)*top*a}}
       if(deep>0&&(aN<1||sheet>0)){
-        const thick=deep>1?1:deep,sh=mid.S[i],t0=4.200*deep*Math.sqrt(deep);tau+=(t0+((1+3.600*smooth(4.500,10.500,t0))*mq-t0)*sheet*(1-solid)+sheet*solid*4)*fade;
+        const thick=deep>1?1:deep,sh=mid.S[i],t0=4.200*deep*Math.sqrt(deep);tau+=(t0+((1+3.600*smooth(4.500,10.500,t0))*mq-t0)*sheet*(1-solid)+sheet*solid*(3+n*9))*fade;
         // sunlit tops and thin edges are bright, thick undersides are cool and shaded
-        let v=.88-sh*1.700-thick*.14-aN*.10;v+=(v0+n*v1-v)*sheet;v+=glow*(1-thick*.45)*.6;v=v<0?0:v>1?1:v;const e=glow*(1-thick*.6)*(1-ks*.5),a=thick*thick*(3-2*thick)*al*fade,q=1-a;
+        let v=.88-sh*1.700-thick*.14-aN*.10;v+=(v0+n*v1+(.98-n*1.150-v0-n*v1)*rw-v)*sheet;v+=glow*(1-thick*.45)*.6;v=v<0?0:v>1?1:v;const e=glow*(1-thick*.6)*(1-ks*.5),a=thick*thick*(3-2*thick)*al*fade,q=1-a;
         let r=(dim[0]+(lit[0]-dim[0])*v+e*46)*top,g=(dim[1]+(lit[1]-dim[1])*v+e*24)*top,b=(dim[2]+(lit[2]-dim[2])*v)*top;
         if(gs>.01){                          // daylight through the sheet: strongest in front of the sun, where the cloud is thinnest
-          const c=n<.25?0:n>.8?1:(n-.25)/.55,f0=1/(1+r2*130),f1=1/(1+r2*14),k=gs*(gc*f0*Math.sqrt(f0)+g1*f1)*(1.12-c*cv1);r+=(sc[0]-r)*k;g+=(sc[1]-g)*k;b+=(sc[2]-b)*k;
+          const c=n<.25?0:n>.8?1:(n-.25)/.55,f0=1/(1+r2*130),f1=1/(1+r2*14),k=gs*(gc*f0*Math.sqrt(f0)+g1*f1)*(1.12-c*cv1)*(1-aN*.55);r+=(sc[0]-r)*k;g+=(sc[1]-g)*k;b+=(sc[2]-b)*k;
           const ui=i-sunX,uj=j-sunY;if(ui>=0&&uj>=0&&ui<VN&&uj<VN)sunV[uj*VN+ui]=Math.exp(-.42*S0*(.66+.6*c)-2.600*aN*alN)*fade*seen}
         R=r*a+R*q;G=g*a+G*q;B=b*a+B*q;A=a+A*q}
       if(aN>0){                              // the near heaps pass in front of everything: bright crowns, heavy grey-blue bellies
@@ -480,7 +482,10 @@ function clouds(s,p,sx,sy,mx,my,ml,ox,oy){
     }}
   const at=(x,y)=>d[((clamp(y/.74*h,0,h-1)|0)*w+(clamp(x*w,0,w-1)|0))*4+3]/255;occ=lerp(occ,at(sx,sy),.25);mocc=lerp(mocc,at(mx,my),.2);
   for(const L of DECK)if(L.row>=h){const F=L.A;L.A=L.B;L.B=L.C;L.C=F;L.dA=L.dB;L.dB=L.fd;L.row=0;L.fd=drift*L.sp}
-  cg.putImageData(img,0,0);if(s.rain>.1)shafts(s,p);return true;
+  cg.putImageData(img,0,0);
+  const mist=(.34*smooth(.08,.5,s.rain)+.34*smooth(.55,1,s.rain))*(1-s.fog);   // rain in the air between softens the cloud, more toward the skyline where there is more of it to look through
+  if(mist>.01){const g=cg.createLinearGradient(0,0,0,h),m=mix(mix(p.dim,p.lit,.42),[22,28,46],(1-p.day)*(1-p.moon)*.6);g.addColorStop(0,rgb(m,mist*.15));g.addColorStop(.35,rgb(m,mist*.55));g.addColorStop(.75,rgb(m,Math.min(.9,mist*1.300)));cg.globalCompositeOperation='source-atop';cg.fillStyle=g;cg.fillRect(0,0,w,h);cg.globalCompositeOperation='source-over'}
+  return true;
 }
 let grain=null;
 // fine grain keeps the long gradients free of banding
@@ -502,7 +507,7 @@ function drawRain(s,dt,w,h,sl){
   gust+=dt;const big=smooth(.15,.95,s.rain),V=lerp(3.400,9.200,Math.pow(big,.7)),wind=s.wind*(.85+.3*nz(gust*.021,.3)),lean=clamp(wind*.085/V,.015,.42),n=Math.round(lerp(460,1900,big)*clamp(w/h/1.800,.34,1.200)*(lite?.6:1));
   while(rain.length<n){const d=1.900+13.500*Math.pow(Math.random(),.50);rain.push({x:Math.random(),y:Math.random(),d,q:rnd(.7,1.300),a:1})}
   if(rim?.width!==w||rim.height!==h){rim=fx.createImageData(w,h);rpx=new Uint32Array(rim.data.buffer)}rpx.fill(0);
-  const reach=w+lean*h,night=smooth(0,-9,s.a),light=255*lerp(1,.62,night)*(1+flash*1.300),land=Math.min(1.100,edge/.74),u=h/650;
+  const reach=w+lean*h,night=smooth(0,-9,s.a),light=255*lerp(1,lerp(.30,.60,smooth(0,24,s.b.moon.alt)*(.5-.5*Math.cos(s.b.phase*TAU))),night)*(1+flash*1.300),land=Math.min(1.100,edge/.74),u=h/650;
   for(let i=0;i<n;i++){const p=rain[i],near=p.d<3.300,v=V*(.75+.25*p.q)/(1.150*p.d);p.y+=v*dt;
     const l=v*h*lerp(.046,.056,big)*(near?1.100:1);
     if(p.y*h-l>h){p.y=-rnd(0,.25);p.x=Math.random();p.a=lerp(.45,1.300,smooth(.3,.7,nz(p.x*.5+gust*.045,gust*.10)))}        // it comes in waves, not evenly
@@ -511,20 +516,6 @@ function drawRain(s,dt,w,h,sl){
     // against the bright low sky a drop is darker than what is behind it
     if(low<.5)streak(x,y-l,l,wd,lean,a*(1-low*2),0xfaf2ec,w,h);else if(night<.5)streak(x,y-l,l,wd,lean,a*.6*(low-.5)*(1-smooth(land+.02,land+.16,p.y)),0x786254,w,h)}
   fx.putImageData(rim,0,0)}
-// Rain further off is not seen as drops but as grey shafts hanging under the cloud, drifting with it. Painted into the small cloud image, so it costs almost nothing
-const shaftC=off(256,96),sg=shaftC.getContext('2d'),shaftM=(()=>{const c=off(256,96),g=c.getContext('2d'),m=g.createImageData(256,96);
-  for(let j=0,o=0;j<96;j++)for(let i=0;i<256;i++,o+=4){const u=i/256,v=j/95,b=nz(u,.31+v*.05),f=nz(u*5,.7+v*.10),k=nz(u*15,.2+v*.16);m.data[o]=m.data[o+1]=m.data[o+2]=255;
-    m.data[o+3]=255*smooth(.40,.78,b+(f-.5)*.34+(k-.5)*.16)*smooth(0,.45,v+(f-.5)*.3)*(1-smooth(.82,1,v))}
-  g.putImageData(m,0,0);return c})();
-function shafts(s,p){
-  const w=cc.width,h=cc.height,k=smooth(.12,.8,s.rain)*(1-s.fog*.6),lean=clamp(s.wind*.0045,.02,.26);if(k<.02)return;
-  const c=p.day>.02?mix(mix(p.dim,[40,52,70],.34),[16,24,44],1-p.day):mix([14,20,38],[52,70,104],p.moon);
-  sg.globalCompositeOperation='source-over';sg.clearRect(0,0,256,96);sg.drawImage(shaftM,0,0);sg.globalCompositeOperation='source-in';sg.fillStyle=rgb(c);sg.fillRect(0,0,256,96);
-  // a downpour fills the air and washes out everything behind it
-  const mist=smooth(.6,1,s.rain)*(1-s.fog)*.62;if(mist>.01){const g=cg.createLinearGradient(0,0,0,h),m=p.day>.02?mix(p.c[1],[16,24,44],(1-p.day)*.6):p.c[1];g.addColorStop(0,rgb(m,mist*.25));g.addColorStop(.75,rgb(m,mist));g.addColorStop(1,rgb(m,mist));cg.globalCompositeOperation='source-atop';cg.fillStyle=g;cg.fillRect(0,0,w,h)}
-  const y=h*.24,H=h*Math.min(1,edge/.74)-y+h*.04;cg.globalCompositeOperation='source-atop';
-  for(const[z,v,a,top]of[[1.300,.30,.50,0],[2.200,.62,.42,-.10]]){const W=w*z,x=((drift*v*w+W*a)%W+W)%W;cg.globalAlpha=k*a;cg.setTransform(1,0,lean,1,-lean*(y+H),0);for(let X=x-W*2;X<w+lean*h*2;X+=W)cg.drawImage(shaftC,X,y+top*h,W+.5,H-top*h)}
-  cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.globalCompositeOperation='source-over'}
 function drawFall(s,dt){
   if(s.rain<.02&&s.snow<.02){if(fallOn){fall.style.display='none';fallOn=false}return}if(!fallOn){fall.style.display='';fallOn=true}const mask=s.snow<.02?'none':'';if(fall.style.maskImage!==mask)fall.style.maskImage=fall.style.webkitMaskImage=mask;
   const w=fall.width,h=fall.height,q=h/700,ar=clamp(w/h/1.800,.35,1.300),nS=s.snow*620*ar|0,sl=clamp(s.wind/120,.02,.4);fx.clearRect(0,0,w,h);fx.lineCap='round';
