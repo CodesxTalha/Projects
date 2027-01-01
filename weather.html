@@ -169,7 +169,7 @@ function sample(p,live=atNow){
   return o;
 }
 
-/* ---------- sun and moon (low-precision astronomy, good to about a degree) ---------- */
+/* ---------- sun and moon (the main terms of the standard series) ---------- */
 function horizontal(ra,dec,d,lat,lon){
   let H=(280.16+360.9856235*d)*rad+lon*rad-ra;H=Math.atan2(Math.sin(H),Math.cos(H));
   return{dec,az:Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(lat*rad)-Math.tan(dec)*Math.cos(lat*rad)),alt:Math.asin(Math.sin(lat*rad)*Math.sin(dec)+Math.cos(lat*rad)*Math.cos(dec)*Math.cos(H))/rad,H};
@@ -178,7 +178,8 @@ function equatorial(l,b){const e=23.4397*rad;return[Math.atan2(Math.sin(l)*Math.
 function bodies(s,lat,lon){
   const d=s/86400-10957.5,M=(357.5291+.98560028*d)*rad;
   const L=M+(1.9148*Math.sin(M)+.02*Math.sin(2*M))*rad+(102.9372+180)*rad;
-  const m=(134.963+13.064993*d)*rad,l=(218.316+13.176396*d)*rad+6.289*rad*Math.sin(m),b=5.128*rad*Math.sin((93.272+13.22935*d)*rad);
+  const m=(134.963+13.064993*d)*rad,D=(297.85+12.190749*d)*rad,f=(93.272+13.22935*d)*rad,S=Math.sin;
+  const l=(218.316+13.176396*d+6.289*S(m)+1.274*S(2*D-m)+.658*S(2*D)+.214*S(2*m)-.185*S(M)-.114*S(2*f)+.059*S(2*D-2*m)+.057*S(2*D-M-m)+.053*S(2*D+m)+.046*S(2*D-M))*rad,b=(5.128*S(f)+.281*S(m+f)+.278*S(m-f)+.173*S(2*D-f))*rad;
   return{sun:horizontal(...equatorial(L,0),d,lat,lon),moon:horizontal(...equatorial(l,b),d,lat,lon),phase:(((l-L)/(2*Math.PI))%1+1)%1};
 }
 
