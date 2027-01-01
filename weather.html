@@ -512,12 +512,12 @@ let grain=null;
 {const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),m=g.createImageData(128,128);for(let i=0;i<m.data.length;i+=4){m.data[i]=m.data[i+1]=m.data[i+2]=Math.random()*255;m.data[i+3]=255}g.putImageData(m,0,0);grain=cx.createPattern(c,'repeat')}
 
 /* ---------- rain and snow ----------
-   A camera on the ground, tilted up 30 degrees. Every drop has a real place in front of it and falls straight down at the speed its size
-   gives it, so the perspective is the real one: rain spreads out from a point overhead, far drops are fine and slow, near ones long and soft.
+   Seen straight on, as through a window: every drop falls past, all leaning the same way with the wind that carries the clouds. Each has a real
+   distance and size, so far drops are fine and slow, near ones long, fast and soft. Light drops in strong wind lean the most.
    A drop is a tiny lens showing the whole sky at once. It is darker than bright cloud and lighter than dark cloud, never simply white.
    Written straight into pixels, which takes a millisecond or two with no GPU. */
 const fall=$('fall');fall.style.display='none';const fx=fall.getContext('2d'),parts=[];let fallOn=false,gust=0,rim=null,rpx=null;
-const rnd=(a,b)=>a+Math.random()*(b-a),SP=Math.sin(30*rad),CP=Math.cos(30*rad),TAPER=Float32Array.from({length:65},(_,i)=>{const v=i/64;return smooth(0,.4,v)*(1-smooth(.82,1,v))});
+const rnd=(a,b)=>a+Math.random()*(b-a),TAPER=Float32Array.from({length:65},(_,i)=>{const v=i/64;return smooth(0,.4,v)*(1-smooth(.82,1,v))});
 function streak(x0,y0,x1,y1,wd,a,ink,W,H){
   if(y1<y0){let t=x0;x0=x1;x1=t;t=y0;y0=y1;y1=t}
   const l=Math.max(1.200,y1-y0),m=clamp((x1-x0)/l,-3,3),r=wd*.62*Math.sqrt(1+m*m),ir=1/r,A=Math.max(0,Math.ceil(y0)),B=Math.min(H-1,Math.floor(y0+l)),q=64/l;
@@ -532,27 +532,27 @@ function drawFall(s,dt){
   const wet=s.rain>=.02,icy=s.snow>=.02;if(!wet&&!icy){if(fallOn){fall.style.display='none';fallOn=false}return}
   if(!fallOn){fall.style.display='';fallOn=true}gust+=dt;
   const w=fall.width,h=fall.height,p=paint(s),F=h*1.080,cy=h*.5,ar=clamp(w/h/2.400,.30,1.100),big=smooth(.15,.95,s.rain),snowy=icy&&s.snow>=s.rain;
-  const V=snowy?1.300:lerp(3.400,9,Math.pow(big,.7)),wx=Math.min(s.wind,70)/3.600*(snowy?.16:.13)*(.7+.6*nz(gust*.021,.3)),n=Math.round((snowy?lerp(900,2000,s.snow):lerp(900,3200,big))*ar*(lite?.6:1)),open=snowy?.016:.030;
+  const V=snowy?1.300:lerp(3.400,9,Math.pow(big,.7)),wx=-V*clamp(s.wind*(snowy?.030:.088)/V,.02,snowy?.9:.50)*(.80+.40*nz(gust*.021,.3)),n=Math.round((snowy?lerp(900,2000,s.snow):lerp(900,3800,big))*ar*(lite?.6:1)),open=snowy?.016:.030;
   if(rim?.width!==w||rim.height!==h){rim=fx.createImageData(w,h);rpx=new Uint32Array(rim.data.buffer)}rpx.fill(0);
   while(parts.length<n)parts.push({t:9,T:0});
   // the average light of the sky is what every drop shows
   const base=mix(mix(p.dim,p.lit,.42),p.c[2],.15),moony=smooth(0,24,s.b.moon.alt)*(.5-.5*Math.cos(s.b.phase*TAU)),dark=ink(mix(mix(base,[38,48,62],snowy?.62:.58),[20,26,42],1-p.day)),light=ink(mix(mix(base,[232,240,250],.62),[170,188,222],1-p.day));
-  const C=fresh2?.r,mean=(base[0]+base[1]+base[2])/3,bright=(1+flash*1.800)*lerp(lerp(snowy?.62:.38,snowy?.9:.74,moony),1,p.day),land=edge/.74,near=snowy?1.100:1.300;
+  const C=fresh2?.r,mean=(base[0]+base[1]+base[2])/3,bright=(1+flash*1.800)*lerp(lerp(snowy?.62:.66,snowy?.9:.95,moony),1,p.day),land=edge/.74,near=snowy?1.100:1.300;
   for(let i=0;i<n;i++){
     const q=parts[i];q.t+=dt;
     if(q.t>=q.T){          // a new drop somewhere in the air: there is more air far away, so most are far
       const f=near+(snowy?11:13)*Math.pow(Math.random(),.46);q.f=f;q.X=(Math.random()*1.200-.6)*w*f/F;q.U=(.62-Math.random()*1.120)*h*f/F;q.t=0;q.T=rnd(.35,.9)*(snowy?3:1);q.s=rnd(.7,1.300);q.r=Math.random()*6;
       q.a=snowy?1:lerp(.45,1.350,smooth(.3,.7,nz(Math.random()*.02+q.X/f*.35+gust*.045,gust*.10)))}        // it comes in waves, not evenly
-    const v=V*(.75+.25*q.s),sway=snowy?Math.sin(gust*1.300+q.r)*.35:0;q.X+=(wx+sway)*dt;q.U-=v*CP*dt;q.f-=v*SP*dt;if(q.f<.8){q.t=9;continue}
+    const v=V*(.75+.25*q.s),sway=snowy?Math.sin(gust*1.300+q.r)*.35:0;q.X+=(wx*v/V+sway)*dt;q.U-=v*dt;
     const k=F/q.f,x=w/2+q.X*k,y=cy-q.U*k;if(x<-60||x>w+60||y<-80||y>h+60){if(y>h+60)q.t=9;continue}
-    const f0=q.f+v*SP*open,k0=F/f0,x0=w/2+(q.X-(wx+sway)*open)*k0,y0=cy-(q.U+v*CP*open)*k0,low=y/h;
+    const x0=x-(wx*v/V+sway)*open*k,y0=y-v*open*k,low=y/h;
     const fade=Math.min(1,q.t*9,(q.T-q.t)*9)*(1-smooth(land-.10,land+.10,low));if(fade<=0)continue;
     // the brightness of the cloud right behind it
     let L=mean;if(C){const e=((clamp(low,0,.999)*C.h|0)*C.w+(clamp(x/w,0,.999)*C.w|0))*4;if(C.buf[e+3]>90)L=(C.buf[e]+C.buf[e+1]+C.buf[e+2])/3}
     L=lerp(L,240*p.day+14,smooth(land-.42,land-.08,low));const diff=(L-mean*.90)/(snowy?15:34),col=diff>0&&p.day>.35?dark:light,con=(snowy?.62:lerp(.44,.62,big))+(snowy?.38:.45)*Math.min(1,Math.abs(diff));
     const air=Math.exp(-q.f*.050);
     if(snowy){const r=q.s*.0150*k,soft=r>3.200;flake(x,y,Math.max(.9,r),255*fade*air*con*bright*(soft?.42:.72)*Math.min(1,r/.9),col,w,h)}
-    else{const size=lerp(.0011,.0024,big)*q.s*k,wd=Math.max(1.250,size),a=255*fade*air*con*bright*q.a*(q.f<3?.30:lerp(.48,.72,big))*(.40+.60*Math.min(1,size/1.250*1.600));streak(x0,y0,x,y,wd,Math.min(150,a),col,w,h)}}
+    else{const size=lerp(.0011,.0029,big)*q.s*k,wd=Math.max(1.250,size),a=255*fade*air*con*bright*q.a*(q.f<3?lerp(.30,.46,big):lerp(.48,1.100,big))*(.40+.60*Math.min(1,size/1.250*1.600));streak(x0,y0,x,y,wd,Math.min(170,a),col,w,h)}}
   fx.putImageData(rim,0,0)}
 /* ---------- time ---------- */
 const SPAN=48,track=$('track');let winU=0,trackW=0,hand=0,vel=0,quiet=0;   // window start (unix), eased cursor, fling speed
