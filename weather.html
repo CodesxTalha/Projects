@@ -30,7 +30,7 @@ header button{pointer-events:auto}
 #open{display:flex;align-items:center;gap:10px;height:44px;font-size:20px;font-weight:500;letter-spacing:-.015em;max-width:100%}
 #place{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #open svg{opacity:.85;transition:transform .4s var(--ease)}#open:hover svg{transform:translateY(2px)}
-.tools{display:flex;gap:4px;margin-right:-14px}
+.tools{display:flex;gap:2px;margin-right:-5px}
 .tools button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;font-size:17px;font-weight:500;transition:background .3s}
 .tools button:hover{background:rgba(255,255,255,.18)}
 #note{position:absolute;left:var(--pad);top:calc(max(26px,env(safe-area-inset-top,0px)) + 44px);color:#fff;font-size:15px;max-width:min(40ch,calc(100% - 2*var(--pad)));transition:opacity .8s}
@@ -51,6 +51,8 @@ h1 .d{position:relative;display:inline-block}
 #track{height:132px;margin:clamp(16px,4vh,40px) calc(-1*var(--pad)) 0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#track:active{cursor:grabbing}#track:focus-visible{outline:0}
 #bars{display:block;width:100%;height:100%}
 .tools #back{display:block;width:auto;padding:0 14px;border-radius:22px;white-space:pre}.tools [hidden]{display:none}
+.tools #play:hover{background:none}#play svg{width:34px;height:34px;overflow:visible;filter:drop-shadow(0 1px 5px rgba(14,30,66,.25));transition:transform .5s var(--ease)}#play:hover svg{transform:scale(1.06)}#play:active svg{transform:scale(.95)}
+#play path{transform-origin:18px 18px;transition:opacity .35s,transform .5s var(--ease)}#play .wait,#play.on .go{opacity:0;transform:scale(.6)}#play.on .wait{opacity:1;transform:none}#ring{transition:opacity .6s}#play:not(.on) #ring{opacity:0}
 /* places: a short list that opens under the city's name */
 dialog{position:fixed;inset:auto;left:calc(var(--pad) - 20px);margin:0;border:0;padding:6px;width:min(380px,calc(100vw - 2*var(--pad) + 36px));max-height:calc(100dvh - var(--top,80px) - 12px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:24px;background:#fff;color:var(--ink);box-shadow:0 18px 60px rgba(8,16,40,.22);transform-origin:40px 0}
 dialog::-webkit-scrollbar{display:none}:root.night dialog{background:#171b26}
@@ -85,7 +87,7 @@ dialog[open]{animation:drop .32s var(--ease)}@keyframes drop{from{opacity:0;tran
   <canvas id="sky" aria-hidden="true"></canvas><canvas id="fall" aria-hidden="true"></canvas><div id="grab"></div>
   <header>
     <button id="open" aria-haspopup="dialog" aria-label="Change place"><span id="place">Finding your sky</span><svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1.500 1.500 4.500 4.500 4.500-4.500"/></svg></button>
-    <div class="tools"><button id="back" hidden aria-label="Back to now"><span>Back to </span>now</button></div>
+    <div class="tools"><button id="back" hidden aria-label="Back to now"><span>Back to </span>now</button><button id="play" aria-label="Play the next 24 hours"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="17" opacity=".4"/><circle id="ring" cx="18" cy="18" r="17" pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="1" transform="rotate(-90 18 18)"/><path class="go" d="M15 12.600v10.800l8.700-5.400z" fill="currentColor"/><path class="wait" d="M15 13v10M21 13v10" stroke-width="2.400"/></svg></button></div>
   </header>
   <p id="note" role="status" hidden></p>
   <section id="now" aria-label="Weather">
@@ -583,7 +585,15 @@ function go(p,live=false){pos=clamp(p,0,end());atNow=live||Math.abs(pos-nowPos()
 function home(){stop();vel=0;go(nowPos(),true)}
 const settle=()=>{const p=Math.round(pos);p===Math.round(nowPos())?go(nowPos(),true):go(p)};
 function pickDay(d){stop();vel=0;if(d===dayIndex(nowPos()))home();else go(Math.round((W.d.time[d]-W.h.time[0])/3600)+12)}
-function setPlay(v){if(v&&!playing)playEnd=Math.min(pos+24,end());playing=v}
+// Press play and a day goes by. Time gathers speed, runs evenly, and slows in good time to stop exactly on an hour; pausing slows it the same way.
+let pv=0,playFrom=0;const RUN=1.500,EASE=1.100;      // hours a second, and how fast that is reached
+function setPlay(v){playing=v;if(!v)pv=0;$('play').classList.toggle('on',v);$('play').setAttribute('aria-label',v?'Pause':'Play the next 24 hours')}
+function togglePlay(){
+  if(!W)return;
+  if($('play').classList.contains('on')){playEnd=Math.min(end(),Math.ceil(pos+pv*pv/(2*EASE)+.02));$('play').classList.remove('on');$('play').setAttribute('aria-label','Play the next 24 hours');return}
+  vel=0;if(!playing){if(pos>end()-1)go(nowPos());pos=Math.max(pos,Math.round(pos))}
+  playFrom=pos;playEnd=Math.min(Math.round(pos)+24,end());setPlay(true)}
+$('play').onclick=togglePlay;
 const stop=()=>setPlay(false);$('back').onclick=()=>W&&home();
 // pull the strip or the sky, let it glide, and it comes to rest on an hour; tap a bar to bring it to the middle
 let held=null,wheel0=null;
@@ -616,9 +626,10 @@ function drawBars(){
   const[lo,ra]=drawBars.r,edgeF=x=>smooth(0,w*.10,Math.min(x,w-x));
   tg.setTransform(q,0,0,q,0,0);tg.clearRect(0,0,w,H);tg.lineCap='round';
   for(let p=Math.max(0,Math.ceil(hand-span));p<=Math.min(end(),hand+span);p++){
-    const d=p-hand,x=mid+d*pph,near=Math.exp(-d*d*5),lift=Math.exp(-d*d*.06),f=edgeF(x);if(f<=.01)continue;
-    const i=Math.min(end(),Math.floor(p)),h=5+(at('temperature_2m',p)-lo)/ra*(base-30)+lift*7+near*10,wet=W.h.weather_code[i]>=51&&(W.h.precipitation[i]??0)>=.05;
-    tg.strokeStyle=rgb(mix(wet?blue:ink,ink,near),f*lerp(wet?.9:.34+lift*.2,1,near));tg.lineWidth=1.500+near;tg.beginPath();tg.moveTo(x,base);tg.lineTo(x,base-h);tg.stroke()}
+    const d=p-hand,x=mid+d*pph,gone=smooth(.12,.5,Math.abs(d)),lift=Math.exp(-d*d*.06),f=edgeF(x)*gone;if(f<=.01)continue;
+    const i=Math.min(end(),Math.floor(p)),h=5+(at('temperature_2m',p)-lo)/ra*(base-30)+lift*7,wet=W.h.weather_code[i]>=51&&(W.h.precipitation[i]??0)>=.05;
+    tg.strokeStyle=rgb(wet?blue:ink,f*(wet?.9:.34+lift*.2));tg.lineWidth=1.500;tg.beginPath();tg.moveTo(x,base);tg.lineTo(x,base-h);tg.stroke()}
+  tg.strokeStyle=rgb(ink);tg.lineWidth=2.500;tg.beginPath();tg.moveTo(mid,base);tg.lineTo(mid,base-22-(at('temperature_2m',clamp(hand,0,end()))-lo)/ra*(base-30));tg.stroke();   // the hour you see: always in the middle, so it never flickers from line to line
   const fs=w<700?14:15,here=Math.round(hand),ft=k=>`${k} ${fs}px Geist,system-ui,-apple-system,"Segoe UI",sans-serif`;tg.textAlign='center';tg.textBaseline='alphabetic';
   for(const s of spells()){const x=mid+(s.m-hand)*pph;if(x<-90||x>w+90)continue;const on=here>=s.a&&here<s.b,top=`${s.name}  ${deg(s.v)}°`;tg.font=ft(600);const f=smooth(4,34,Math.min(x,w-x)-Math.max(tg.measureText(top).width,tg.measureText(s.what).width)/2);if(f<=.01)continue;
     tg.globalAlpha=f;tg.fillStyle=rgb(ink);tg.font=ft(on?600:400);tg.fillText(top,x,H-30);tg.font=ft(400);if(s.wet)tg.fillStyle=rgb(mix([18,96,206],[140,196,255],n));tg.fillText(s.what,x,H-9)}
@@ -685,8 +696,10 @@ function frame(ms){
   requestAnimationFrame(frame);if(document.hidden)return;const raw=ms-last,dt=clamp(raw/1000,0,.05);last=ms;
   if(!lite&&raw<400&&ms>2500){slow=lerp(slow,raw>21?1:0,.04);if(slow>.4){lite=true;size()}}   // slower machine: same look, fewer pixels
   if(W){
-    if(playing){const p=pos+dt*lerp(2.600,.85,smooth(-11,-5,frame.s.a)*(1-smooth(7,14,frame.s.a)));   // linger on sunrise and sunset
-      if(p>=playEnd){go(playEnd);setPlay(false)}else if(ms-textAt>70){textAt=ms;go(p);atNow=false}else pos=p}
+    if(playing){const left=playEnd-pos,top=RUN*lerp(1,.6,smooth(-11,-5,frame.s.a)*(1-smooth(7,14,frame.s.a)));   // linger on sunrise and sunset
+      pv=Math.min(pv+EASE*dt,lerp(pv,top,pv>top?1-Math.exp(-dt*2):1),Math.sqrt(2*EASE*left)+.015);pos=Math.min(playEnd,pos+pv*dt);atNow=false;
+      $('ring').style.strokeDashoffset=1-clamp((pos-playFrom)/Math.max(1,playEnd-playFrom));
+      if(playEnd-pos<.003){const p=playEnd;setPlay(false);go(p)}else if(ms-textAt>70){textAt=ms;render()}}
     else if(vel){pos=clamp(pos+vel*dt,0,end());vel*=Math.exp(-dt*3.600);if(Math.abs(vel)<1.500)vel=0;if(!vel)settle();else if(ms-textAt>70){textAt=ms;go(pos)}}
   }
   // everything glides toward the chosen time; long jumps skip whole days so the sky never strobes
@@ -830,7 +843,7 @@ qi.onkeydown=e=>{
 addEventListener('keydown',e=>{
   if(dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='/'){e.preventDefault();openSearch()}
-  else if(e.key===' '&&(document.activeElement===document.body||false)&&W){e.preventDefault();playing?(stop(),settle()):setPlay(true)}
+  else if(e.key===' '&&(document.activeElement===document.body||false)&&W){e.preventDefault();togglePlay()}
 });
 start();
 </script>
