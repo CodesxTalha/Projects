@@ -366,29 +366,30 @@ function draw(s){
     if(hi>0&&cloudy){cx.globalAlpha=k*hi*.45;cx.drawImage(DAYSUN,X-R0,Y-R0,R0*2,R0*2)}cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   if(flash>.02){const g=cx.createLinearGradient(0,0,0,h*edge);g.addColorStop(0,`rgba(225,232,255,${flash*.5})`);g.addColorStop(1,'rgba(225,232,255,0)');cx.fillStyle=g;cx.fillRect(0,0,w,h*edge)}
 }
-/* clouds: the shapes are worked out a few rows at a time and blended, the light on them every frame */
+/* clouds form: more cover lowers the level at which vapour condenses, so cores appear first and grow outward.
+   The shapes are worked out a few rows at a time and blended, the light on them every frame */
 let drift=0,flash=0,nextFlash=0,FA,FB,FC,row=0,fd=0,dA=0,dB=0;   // dA, dB: where the wind was when each shape was made
 const PAD=48;
 function rows(F,a,b){
   const w=cc.width,h=cc.height,asp=vw/vh;
   for(let j=a,o=a*(w+PAD*2)*2;j<b;j++){const y=j/h*.74,k=1/(1.180-y*1.020),qy=k*1.150;
     for(let i=-PAD;i<w+PAD;i++,o+=2){
-      const qx=(i/w-.5)*asp*k*.62+fd,wp=nz(qx*.6+.3,qy*.6-fd*.3)-.5,X=qx+wp*.16,Y=qy+wp*.12,b0=nz(X*.72,Y*.80),d0=nz(X*2.300+.4,Y*2.500+fd*.2);
-      F[o]=b0*.80+d0*.20;F[o+1]=(b0-nz(X*.72,Y*.80-.05))*.8+(d0-nz(X*2.300+.4,Y*2.500+fd*.2-.05))*.30}}}
+      const qx=(i/w-.5)*asp*k*.62+fd,wp=nz(qx*.6+.3,qy*.6-fd*.3)-.5,X=qx+wp*.16,Y=qy+wp*.12,b0=nz(X*.72,Y*.80),d0=nz(X*2.300+.4,Y*2.500+fd*.8),grow=nz(qx*.62-fd*1.100+.7,qy*.55+fd*.35)-.5;
+      F[o]=b0*.76+d0*.24+grow*.26;F[o+1]=(b0-nz(X*.72,Y*.80-.05))*.8+(d0-nz(X*2.300+.4,Y*2.500+fd*.8-.05))*.30}}}
 function clouds(s,p,sx,sy,mx,my,ml){
-  const cov=s.cover,vis=smooth(.03,.16,cov);if(!img||vis<=0){occ*=.9;mocc*=.9;return false}
-  const w=cc.width,h=cc.height,d=img.data,asp=vw/vh,th=lerp(.66,.10,Math.pow(cov,.8)),sheet=smooth(.7,1,cov),step=Math.ceil(h/12);
+  const cov=s.cover,some=cov>.03;if(!img||!some){occ*=.9;mocc*=.9;return false}
+  const w=cc.width,h=cc.height,d=img.data,asp=vw/vh,th=lerp(.66,.12,Math.pow(cov,.8))+.42*(1-smooth(.02,.24,cov))-.50*smooth(.66,.95,cov),sheet=smooth(.7,1,cov),step=Math.ceil(h/12);
   rows(FC,row,Math.min(h,row+step));row+=step;let t=Math.min(1,row/h);
-  const day=p.day,lit=p.lit,dim=p.dim,al=lerp(.62,lerp(.84,.97,sheet),day)*vis*(1-s.fog*.7),sunUp=smooth(-6,2,s.a)*(1-sheet*.85),wd=lerp(.40,.46,sheet),iw=1/wd,ks=smooth(-2,12,s.a);
+  const day=p.day,lit=p.lit,dim=p.dim,al=lerp(.62,lerp(.94,.98,sheet),day)*(1-s.fog*.7),sunUp=smooth(-6,2,s.a)*(1-sheet*.85),wd=lerp(.30,.44,sheet),iw=1/wd,ks=smooth(-2,12,s.a);
   for(let j=0,o=0;j<h;j++){
     const y=j/h*.74,slide=w*(1.180-y*1.020)/(asp*.62),a0=clamp((drift-dA)*slide,-PAD,PAD-2),b0=clamp((drift-dB)*slide,-PAD,PAD-2),a1=Math.floor(a0),b1=Math.floor(b0),fa=a0-a1,fb=b0-b1,base=(j*(w+PAD*2)+PAD)*2;let qa=base+a1*2,qb=base+b1*2;
-    const fade=1-smooth(edge-.30,edge-.03,y),top=1-(1-smooth(0,.24,y))*(.30+.12*p.grey)*day;
+    const fade=1-smooth(edge-.30,edge-.03,y),top=1-(1-smooth(0,.24,y))*(.38+.06*p.grey)*day;
     for(let i=0;i<w;i++,o+=4,qa+=2,qb+=2){
       if(fade<=0){d[o+3]=0;continue}
-      const nA=FA[qa]+(FA[qa+2]-FA[qa])*fa,n=nA+(FB[qb]+(FB[qb+2]-FB[qb])*fb-nA)*t;let a=(n-th)*iw;if(a<=0&&!sheet){d[o+3]=0;continue}a=a<0?0:a>1?1:a;const thick=a;a=a*a*(3-2*a);if(sheet)a+=(.93+.07*a-a)*sheet;
+      const nA=FA[qa]+(FA[qa+2]-FA[qa])*fa,n=nA+(FB[qb]+(FB[qb+2]-FB[qb])*fb-nA)*t;let a=(n-th)*iw;if(a<=0){d[o+3]=0;continue}a=a<0?0:a>1?1:a;const thick=a;a=a*a*(3-2*a);
       const x=i/w,sA=FA[qa+1]+(FA[qa+3]-FA[qa+1])*fa,sh=sA+(FB[qb+1]+(FB[qb+3]-FB[qb+1])*fb-sA)*t,dx=(x-sx)*asp,dy=y-sy,r2=dx*dx+dy*dy,nr=1/(1+r2*16),near=nr*nr*sunUp,ex=(x-mx)*asp,ey=y-my,mr=1/(1+(ex*ex+ey*ey)*22),moon=mr*mr*ml;
       // sunlit tops and thin edges are bright, thick undersides are cool and shaded
-      let v=.90-sh*1.500-thick*.12;v+=(.18+n*.75-v)*sheet;v+=near*(1-thick*.45)*.6;v=v<0?0:v>1?1:v;const e=near*(1-thick*.6)*(1-ks*.5);
+      let v=.93-sh*1.900-thick*.16;v+=(.18+n*.75-v)*sheet;v+=near*(1-thick*.45)*.6;v=v<0?0:v>1?1:v;const e=near*(1-thick*.6)*(1-ks*.5);
       d[o]=(dim[0]+(lit[0]-dim[0])*v+e*46+moon*120*(1.150-thick*.8))*top;d[o+1]=(dim[1]+(lit[1]-dim[1])*v+e*24+moon*126*(1.150-thick*.8))*top;d[o+2]=(dim[2]+(lit[2]-dim[2])*v+moon*128*(1.150-thick*.8))*top;d[o+3]=255*a*al*fade;
     }}
   const at=(x,y)=>d[((clamp(y/.74*h,0,h-1)|0)*w+(clamp(x*w,0,w-1)|0))*4+3]/255;occ=lerp(occ,at(sx,sy),.25);mocc=lerp(mocc,at(mx,my),.2);
@@ -512,7 +513,8 @@ function frame(ms){
   const e=still.matches?1:1-Math.exp(-dt*6.500);skyPos+=gap*e;const moving=Math.abs(gap)>.004||playing||vel;
   hand=W?(Math.abs(pos-hand)>60?pos:hand+(pos-hand)*(still.matches?1:1-Math.exp(-dt*18))):0;
   const s=skyAt(W?clamp(skyPos,0,W.n-1):0,!!W&&atNow&&Math.abs(gap)<.1);
-  if(frame.s&&!still.matches)for(const k of['cover','rain','snow','fog','storm','wind'])s[k]=lerp(frame.s[k],s[k],1-Math.exp(-dt*3.500));
+  if(frame.s&&!still.matches)for(const k of['cover','rain','snow','fog','storm','wind'])s[k]=lerp(frame.s[k],s[k],1-Math.exp(-dt*(k==='cover'?1.700:3.500)));
+  else if(!frame.born&&!still.matches){frame.born=true;s.cover=0}   // the first clouds gather as the page opens
   frame.s=s;
   // the page itself is either light or dark, and dissolves between them at dusk and dawn
   const dark=s.a<-2.500;if(dark!==frame.dark){frame.dark=dark;document.documentElement.classList.toggle('night',dark);if(frame.n==null)frame.n=+dark}
