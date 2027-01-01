@@ -404,10 +404,12 @@ function rainbow(s,sx,k,w,h){
     bowG.putImageData(bowM,0,0)}
   // the rain that carries it also hides a little of the sky behind, which keeps red from turning pink against blue
   cx.globalAlpha=k*.50;cx.drawImage(bowC,x0,0,bw,H,x0/q,0,bw/q,H/q);cx.globalCompositeOperation='screen';cx.globalAlpha=k*.45;cx.drawImage(bowC,x0,0,bw,H,x0/q,0,bw/q,H/q);cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
-// rain within the last couple of hours, and enough sun getting through
+// Only after proper rain: a likely shower of about a millimetre an hour or more, no longer than an hour and a half ago, with its clouds still about
+// and the sun through them. Drizzle, a slim chance of rain or an empty sky never make one.
 function bowAt(p,s){
-  if(!W||s.a<1.500||s.a>40)return 0;let r=s.rain*.8;for(let i=1;i<=6;i++)r=Math.max(r,at('_rain',Math.max(0,p-i*.4))*(1-i*.1));
-  return smooth(.08,.32,r)*(1-smooth(.62,.93,s.cover))*(1-smooth(.35,.8,s.rain))*smooth(1.500,5,s.a)*(1-smooth(33,40,s.a))*(1-s.fog)}
+  if(!W||s.a<1.500||s.a>40)return 0;let r=0;const H=W.h,mm=q=>{const i=Math.floor(q),f=q-i,v=j=>(H.precipitation_probability[j]??100)>=50&&!isSnow(H.weather_code[j])&&H.weather_code[j]>=61?H.precipitation[j]??0:0;return lerp(v(i),v(Math.min(i+1,W.n-1)),f)};
+  for(let k=0;k<=5;k++)r=Math.max(r,smooth(.6,1.400,mm(Math.max(0,p-k*.3)))*(1-k*.08));
+  return r*smooth(.16,.34,s.cover)*(1-smooth(.62,.93,s.cover))*(1-smooth(.35,.8,s.rain))*smooth(1.500,5,s.a)*(1-smooth(33,40,s.a))*(1-s.fog)}
 
 /* The moon is a globe with a map on it, turned the way the real one is turned right now.
    Seas: published selenographic positions and sizes. Albedo: seas 0.07, highlands 0.16, fresh rays above that.
@@ -578,7 +580,7 @@ function drawFall(s,dt){
     else{const size=lerp(.0011,.0029,big)*q.s*k,wd=Math.max(1.250,size),a=255*fade*air*con*bright*q.a*(q.f<3?lerp(.30,.46,big):lerp(.48,1.100,big))*(.40+.60*Math.min(1,size/1.250*1.600));streak(x0,y0,x,y,wd,Math.min(170,a),col,w,h)}}
   fx.putImageData(rim,0,0)}
 /* ---------- time ---------- */
-/* All ten days as one strip of fine lines, one to the hour, as tall as it is warm. It slides under the middle of the screen; the bar there is the hour you see. */
+/* All ten days as one strip of fine lines, two to the hour, as tall as it is warm. It slides under the middle of the screen; the bar there is the hour you see. */
 const track=$('track'),bars=$('bars'),tg=bars.getContext('2d');let winU=0,trackW=0,hand=0,vel=0,quiet=0,playEnd=0,pph=20;   // eased position, fling speed, pixels per hour
 const end=()=>W.n-1;
 function go(p,live=false){pos=clamp(p,0,end());atNow=live||Math.abs(pos-nowPos())<.1;if(atNow)pos=nowPos();render()}
@@ -625,8 +627,8 @@ function drawBars(){
   if(drawBars.w!==W){drawBars.w=W;let a=1e9,b=-1e9;for(let i=0;i<W.n;i++)if(T[i]!=null){a=Math.min(a,T[i]);b=Math.max(b,T[i])}drawBars.r=[a,Math.max(b-a,6)]}
   const[lo,ra]=drawBars.r,edgeF=x=>smooth(0,w*.10,Math.min(x,w-x));
   tg.setTransform(q,0,0,q,0,0);tg.clearRect(0,0,w,H);tg.lineCap='round';
-  for(let p=Math.max(0,Math.ceil(hand-span));p<=Math.min(end(),hand+span);p++){
-    const d=p-hand,x=mid+d*pph,gone=smooth(.12,.5,Math.abs(d)),lift=Math.exp(-d*d*.06),f=edgeF(x)*gone;if(f<=.01)continue;
+  for(let p=Math.max(0,Math.ceil((hand-span)*2)/2);p<=Math.min(end(),hand+span);p+=.5){
+    const d=p-hand,x=mid+d*pph,gone=smooth(.08,.4,Math.abs(d)),lift=Math.exp(-d*d*.06),f=edgeF(x)*gone;if(f<=.01)continue;
     const i=Math.min(end(),Math.floor(p)),h=5+(at('temperature_2m',p)-lo)/ra*(base-30)+lift*7,wet=W.h.weather_code[i]>=51&&(W.h.precipitation[i]??0)>=.05;
     tg.strokeStyle=rgb(wet?blue:ink,f*(wet?.9:.34+lift*.2));tg.lineWidth=1.500;tg.beginPath();tg.moveTo(x,base);tg.lineTo(x,base-h);tg.stroke()}
   tg.strokeStyle=rgb(ink);tg.lineWidth=2.500;tg.beginPath();tg.moveTo(mid,base);tg.lineTo(mid,base-22-(at('temperature_2m',clamp(hand,0,end()))-lo)/ra*(base-30));tg.stroke();   // the hour you see: always in the middle, so it never flickers from line to line
