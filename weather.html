@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&display=swap" rel="stylesheet">
 <style>
-:root{--ground:#fcfdff;--ink:#0b0f18;--soft:rgba(11,15,24,.62);--hair:rgba(11,15,24,.1);--wash:rgba(11,15,24,.06);--card:rgba(255,255,255,.94);--pill:rgba(255,255,255,.72);--red:#e5383b;--blue:#1f78e6;
+:root{--ground:#fcfdff;--ink:#0b0f18;--soft:rgba(11,15,24,.7);--hair:rgba(11,15,24,.1);--wash:rgba(11,15,24,.06);--card:rgba(255,255,255,.94);--pill:rgba(255,255,255,.86);--red:#e5383b;--blue:#1766cf;--cloud:#8796ad;--moon:#dca63a;
   --ease:cubic-bezier(.22,.8,.24,1);--pad:max(clamp(22px,5vw,84px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));color-scheme:light}
-:root.night{--ground:#07090f;--ink:#f6f3ea;--soft:rgba(246,243,234,.64);--hair:rgba(255,255,255,.12);--wash:rgba(255,255,255,.09);--card:rgba(22,26,37,.95);--pill:rgba(255,255,255,.1);--red:#ff5a52;--blue:#72b5ff;color-scheme:dark}
+:root.night{--ground:#07090f;--ink:#f6f3ea;--soft:rgba(246,243,234,.76);--hair:rgba(255,255,255,.12);--wash:rgba(255,255,255,.09);--card:rgba(22,26,37,.95);--pill:rgba(255,255,255,.1);--red:#ff5a52;--blue:#8cc2ff;--cloud:#c3cede;--moon:#f3d79a;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--ground)}
 body{margin:0;color:var(--ink);font:400 16px/1.4 "Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
@@ -42,19 +42,22 @@ header button{pointer-events:auto}
 h1{position:relative;display:flex;font-size:clamp(104px,23vh,216px);line-height:.78;font-weight:400;letter-spacing:-.065em;margin-left:-.05em;transition:color .2s .19s}
 h1 .d{position:relative;display:inline-block}
 #line{font-size:clamp(20px,1.75vw,27px);line-height:1.25;font-weight:500;letter-spacing:-.022em;max-width:34ch}
-#cond{transition:color .2s .19s}#say{font-weight:400;color:var(--soft);min-height:1.25em;transition:opacity .35s,color .2s .19s}#say.off{opacity:0}
+#cond{transition:color .2s .19s}#cond span{font-weight:400}#say{font-weight:400;color:var(--soft);min-height:1.25em;transition:opacity .35s,color .2s .19s}#say.off{opacity:0}
 #say span span{display:inline-block;white-space:pre}
 #more{width:76px;height:52px;border-radius:26px;display:grid;place-items:center;background:var(--pill);transition:background .7s,color .2s .19s,transform .4s var(--ease)}
 #more:hover{transform:translateX(3px)}#more:active{transform:scale(.95)}
 #more svg{transition:transform .5s var(--ease)}#more[aria-expanded=true] svg{transform:rotate(-90deg)}
-#facts{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:clamp(20px,3.6vh,36px);color:var(--soft);font-size:15px;transition:color .2s .19s}
+#facts{display:flex;flex-wrap:wrap;gap:2px 22px;color:var(--soft);font-size:15px;transition:color .2s .19s}
 #facts b{font-weight:500;color:var(--ink);transition:color .2s .19s}
-.time{display:grid;grid-template-columns:44px minmax(0,1fr);gap:22px;align-items:center;margin-top:clamp(36px,5.6vh,54px)}
-#play{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--ground);transition:background .2s .19s,color .2s .19s,transform .4s var(--ease)}
-#play:hover{transform:scale(1.07)}#play:active{transform:scale(.93)}
-#track{position:relative;height:44px;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;border-radius:8px}
-#ticks{position:absolute;left:0;top:0;width:100%;height:100%}
-#bub{position:absolute;left:0;top:-30px;height:30px;padding:0 14px;border-radius:15px;display:flex;align-items:center;font-size:14px;font-weight:500;white-space:nowrap;background:var(--ink);color:var(--ground);transition:background .2s .19s,color .2s .19s;will-change:transform;pointer-events:none}
+.info{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:28px;margin-top:clamp(18px,3.2vh,32px)}
+#back{flex:none;font-size:15px;font-weight:500;padding:12px 0;margin:-12px 0;transition:color .2s .19s}#back:hover{text-decoration:underline;text-underline-offset:4px}
+#hours{position:relative;margin:clamp(14px,2.6vh,24px) 0 0;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto}
+#pill{position:absolute;left:0;top:0;height:100%;border-radius:24px;background:var(--pill);will-change:transform;transition:background .7s}
+#row{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);transition:color .2s .19s}
+#row button{display:grid;justify-items:center;gap:7px;padding:14px 0 12px;font-size:15px;line-height:1.2;border-radius:24px}
+#row b{font-size:18px;font-weight:500;letter-spacing:-.02em;padding-left:.25em}#row small{font-size:13px;line-height:16px;height:16px;font-weight:500;color:var(--blue)}
+#row.dry small{display:none}#row.dry button{padding-bottom:16px}
+#row svg,#days svg{color:var(--cloud)}#row svg{width:28px;height:28px}
 
 /* forecast sheet: rises over the sky, same screen */
 #sheet{position:absolute;right:var(--pad);bottom:calc(var(--now) + 18px);width:min(720px,calc(100% - 2*var(--pad)));background:var(--card);border-radius:28px;padding:22px 26px 20px;box-shadow:0 24px 80px rgba(8,16,40,.2);transform-origin:100% 100%;transition:opacity .4s,transform .55s var(--ease),visibility 0s .55s,background .7s,color .2s .19s;opacity:0;visibility:hidden;transform:translateY(26px) scale(.975)}
@@ -83,14 +86,14 @@ dialog[open]{animation:rise .5s var(--ease)}
 #now{transition:opacity .9s,transform 1.1s var(--ease)}body.wait #now{opacity:0;transform:translateY(16px)}
 @media(max-width:760px){
   .read{grid-template-columns:minmax(0,1fr) auto;gap:22px 16px}#line{grid-column:1/-1;grid-row:1;max-width:none;font-size:22px}h1{font-size:clamp(88px,15.500vh,136px)}
-  #facts{font-size:14px;gap:2px 16px}.time{gap:16px}#sheet{left:12px;right:12px;width:auto;padding:14px 14px 18px;border-radius:26px;bottom:calc(var(--track) + 14px)}
+  #facts{font-size:14px;gap:2px 14px}.info{margin-top:18px;gap:12px}#hours{margin-top:12px}#row button{font-size:13px;gap:6px;padding:12px 0 8px}#row b{font-size:17px}#row svg{width:26px;height:26px}.info{position:relative}#back{position:absolute;right:0;bottom:calc(100% + 72px)}#sheet{left:12px;right:12px;width:auto;padding:14px 14px 18px;border-radius:26px;bottom:calc(var(--track) + 14px)}
   #sheet{z-index:2;padding-top:0}#hide{display:block;width:100%;height:36px;position:relative}#hide::after{content:"";position:absolute;left:50%;top:14px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--soft);opacity:.6}
-  .read>*,#facts{transition:opacity .35s,color .2s .19s}body.open .read>*,body.open #facts{opacity:0;pointer-events:none}
+  .read>*,.info{transition:opacity .35s,color .2s .19s}body.open .read>*,body.open .info{opacity:0;pointer-events:none}
   #days{margin:0 -6px}#days button{padding:10px 0;font-size:14px}#days .w{font-size:12.500px;letter-spacing:-.02em}#days b{font-size:15px}#extra{gap:12px 14px;padding-inline:8px}#extra dt{font-size:13px}#extra dd{font-size:16px}
 }
 @media(max-width:430px){#extra{grid-template-columns:repeat(2,minmax(0,1fr))}#extra div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap}#extra dd{font-size:15px}}
-@media(max-height:720px) and (min-width:761px){h1{font-size:19vh}#sheet{padding:12px 24px 14px}#days button{padding:8px 0;gap:5px}#extra{margin-top:8px;padding-top:12px;gap:8px 20px}#facts{margin-top:16px}}
-@media(max-height:560px){h1{font-size:84px}header{padding-top:12px}#note{top:54px}#facts{margin-top:12px}.time{margin-top:34px}#now{padding-bottom:12px}#sheet{bottom:calc(var(--track) + 8px);padding:8px 20px 12px}#days button{padding:6px 0;gap:3px}#extra{grid-template-columns:repeat(8,auto);gap:10px;margin-top:6px;padding-top:8px}#extra dt{font-size:12.500px}#extra dd{font-size:14px;white-space:nowrap}}
+@media(max-height:720px) and (min-width:761px){h1{font-size:19vh}#sheet{padding:12px 24px 14px}#days button{padding:8px 0;gap:5px}#extra{margin-top:8px;padding-top:12px;gap:8px 20px}.info{margin-top:14px}#hours{margin-top:10px}#row button{padding:10px 0 8px;gap:5px}}
+@media(max-height:560px){h1{font-size:84px}header{padding-top:12px}#note{top:54px}.info{margin-top:8px}#hours{margin-top:4px}#row button{padding:6px 0 4px;gap:2px;font-size:13px}#row svg{width:22px;height:22px}#row b{font-size:16px}#now{padding-bottom:6px}#sheet{bottom:calc(var(--track) + 8px);padding:8px 20px 12px}#days button{padding:6px 0;gap:3px}#extra{grid-template-columns:repeat(8,auto);gap:10px;margin-top:6px;padding-top:8px}#extra dt{font-size:12.500px}#extra dd{font-size:14px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -106,8 +109,8 @@ dialog[open]{animation:rise .5s var(--ease)}
   <section id="now" aria-label="Weather">
     <div class="read"><h1 id="temp" aria-label=""></h1><div id="line"><p id="cond"></p><p id="say"><span></span></p></div>
       <button id="more" aria-expanded="false" aria-controls="sheet" aria-label="Ten days and details"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 10h13M11.500 5l5 5-5 5"/></svg></button></div>
-    <p id="facts"></p>
-    <div class="time"><button id="play"></button><div id="track" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0" aria-valuemax="48" aria-valuenow="0"><canvas id="ticks"></canvas><div id="bub">Now</div></div></div>
+    <div class="info"><p id="facts"></p><button id="back" hidden>Back to now</button></div>
+    <div id="hours" role="group" aria-label="Next hours"><i id="pill"></i><div id="row"></div></div>
   </section>
 </div>
 <dialog id="dlg" aria-label="Find a place">
@@ -131,8 +134,7 @@ const still=matchMedia('(prefers-reduced-motion:reduce)');
 let W=null,A=null,place=null;           // forecast, air, place
 let pos=0,skyPos=0,atNow=true;          // hours since the first hourly sample (local midnight today)
 let playing=false,dirty=true,loadId=0;
-const region=(navigator.language||'').split('-').pop().toUpperCase();
-let imperial=store.get('imperial',['US','LR','BS','BZ','KY','PW'].includes(region));
+let imperial=store.get('imperial',false);   // Celsius unless someone switches
 
 /* ---------- weather words ---------- */
 const CODES={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Light showers',81:'Showers',82:'Heavy showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with hail'};
@@ -579,43 +581,37 @@ function drawFall(s,dt){
     else{const size=lerp(.0011,.0029,big)*q.s*k,wd=Math.max(1.250,size),a=255*fade*air*con*bright*q.a*(q.f<3?lerp(.30,.46,big):lerp(.48,1.100,big))*(.40+.60*Math.min(1,size/1.250*1.600));streak(x0,y0,x,y,wd,Math.min(170,a),col,w,h)}}
   fx.putImageData(rim,0,0)}
 /* ---------- time ---------- */
-const SPAN=48,track=$('track');let winU=0,trackW=0,hand=0,vel=0,quiet=0;   // window start (unix), eased cursor, fling speed
-const win=()=>clamp((winU-W.h.time[0])/3600,0,W.n-1-SPAN);
-function go(p,live=false){const a=win();pos=clamp(p,a,a+SPAN);atNow=live||Math.abs(pos-nowPos())<.1;if(atNow)pos=clamp(nowPos(),a,a+SPAN);render()}
+/* A day as a row of hours. The first is now, or midnight for a later day. What you pick is always one of them, so its time is always written out. */
+const SPAN=24,track=$('hours'),row=$('row');let winU=0,cols=12,rowW=1,hand=0,vel=0,quiet=0;   // first hour in the row (unix), eased position, fling speed
+const win=()=>clamp((winU-W.h.time[0])/3600,0,Math.max(0,W.n-1-SPAN+step())),step=()=>SPAN/cols,colAt=i=>i?Math.round(win())+i*step():win(),end=()=>colAt(cols-1);
+const toCol=p=>{const a=colAt(1);return p<a?(p-win())/(a-win()):1+(p-a)/step()},near=p=>clamp(Math.round(toCol(p)),0,cols-1);
+function go(p,live=false){const a=win();pos=clamp(p,a,end());atNow=live||Math.abs(pos-nowPos())<.1;if(atNow)pos=clamp(nowPos(),a,end());render()}
 function home(){stop();vel=0;winU=unix(nowPos());go(nowPos(),true)}
-function pickDay(d){stop();vel=0;if(d===dayIndex(nowPos()))home();else{winU=W.d.time[d];winU=unix(win());go((W.d.time[d]-W.h.time[0])/3600+13)}}
-const PLAY='<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M5.500 3.200v13.600c0 .8.9 1.300 1.600.8l10-6.800c.6-.4.6-1.200 0-1.600l-10-6.800c-.7-.5-1.600 0-1.600.8z"/></svg>',PAUSE='<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><rect x="4" y="3" width="4.500" height="14" rx="1.500"/><rect x="11.500" y="3" width="4.500" height="14" rx="1.500"/></svg>',BACK='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v4.500h4.500M4.400 8.500a6.500 6.500 0 1 1-.7 4"/></svg>';
-let mode='';
-function setPlay(v){playing=v;const m=v?'Pause':W&&!atNow?'Back to now':'Play the next 48 hours';if(m!==mode){mode=m;$('play').innerHTML=v?PAUSE:m[0]==='B'?BACK:PLAY;$('play').setAttribute('aria-label',m)}}
-const stop=()=>playing&&setPlay(false);setPlay(false);
-$('play').onclick=()=>{if(!W)return;if(playing)setPlay(false);else if(!atNow)home();else{vel=0;setPlay(true)}};
-// the ticks are absolute; the sky drags like a surface, with a little momentum
-let held=null;
-// sunrise and sunset in this place, as hours on the timeline; none where the sun stays up or down all day
-function suns(){const d=W.d;if(suns.w!==W){suns.w=W;suns.l=d.time.flatMap((t,i)=>{const a=d.sunrise[i],b=d.sunset[i];return b-a>600&&b-a<86000?[[a,'Sunrise'],[b,'Sunset']]:[]}).map(([t,n])=>({p:(t-W.h.time[0])/3600,t,n}))}return suns.l}
-const sunNear=(p,r)=>suns().find(e=>Math.abs(e.p-p)<=r);
-const toPos=x=>{const r=track.getBoundingClientRect(),p=win()+clamp((x-r.left)/r.width)*SPAN;return sunNear(p,SPAN*5/r.width)?.p??p};   // the slider catches on them
-track.addEventListener('pointerdown',e=>{if(!W||e.button)return;stop();vel=0;track.setPointerCapture(e.pointerId);held={t:1};go(toPos(e.clientX))});
-track.addEventListener('pointermove',e=>held?.t&&go(toPos(e.clientX)));
+function pickDay(d){stop();vel=0;if(d===dayIndex(nowPos()))home();else{winU=W.d.time[d];go(win()+12)}}
+function setPlay(v){playing=v}
+const stop=()=>setPlay(false);$('back').onclick=()=>W&&home();
+// tap an hour, slide along the row, or pull the sky; it always comes to rest on an hour
+let held=null;const settle=()=>go(colAt(near(pos)));
+track.addEventListener('pointerdown',e=>{if(W&&!e.button)held={t:1,x:e.clientX}});
+track.addEventListener('pointermove',e=>{if(!held?.t||!held.on&&Math.abs(e.clientX-held.x)<6)return;if(!held.on){held.on=true;stop();vel=0;track.setPointerCapture(e.pointerId)}const i=clamp(Math.floor((e.clientX-track.getBoundingClientRect().left)/rowW*cols),0,cols-1);if(i!==near(pos))go(colAt(i))});
+row.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&W&&!track.slid){stop();vel=0;go(colAt(+b.dataset.i))}});
 $('grab').addEventListener('pointerdown',e=>{if(!W||e.button)return;closeSheet();stop();vel=0;$('grab').setPointerCapture(e.pointerId);held={x:e.clientX,p:pos,lx:e.clientX,lt:performance.now(),v:0}});
-$('grab').addEventListener('pointermove',e=>{if(!held||held.t)return;const k=(vw<700?22:30)/vw,n=performance.now();if(Math.abs(e.clientX-held.x)<4&&!held.on)return;held.on=true;held.v=lerp(held.v,(e.clientX-held.lx)*k/Math.max(.004,(n-held.lt)/1000),.4);held.lx=e.clientX;held.lt=n;go(held.p+(e.clientX-held.x)*k)});
-for(const el of[track,$('grab')])for(const n of['pointerup','pointercancel'])el.addEventListener(n,()=>{if(held?.on&&performance.now()-held.lt<80&&!still.matches)vel=clamp(held.v,-40,40);held=null});
-track.addEventListener('keydown',e=>{
-  if(!W)return;const m={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:6,PageDown:-6}[e.key];
-  if(m)go(m>0?Math.floor(pos+.001)+m:Math.ceil(pos-.001)+m);else if(e.key==='Home')home();else if(e.key==='End')go(win()+SPAN);else return;stop();vel=0;e.preventDefault();
+$('grab').addEventListener('pointermove',e=>{if(!held||held.t)return;const k=SPAN/rowW,n=performance.now();if(Math.abs(e.clientX-held.x)<4&&!held.on)return;held.on=true;held.v=lerp(held.v,(e.clientX-held.lx)*k/Math.max(.004,(n-held.lt)/1000),.4);held.lx=e.clientX;held.lt=n;go(held.p+(e.clientX-held.x)*k)});
+for(const el of[track,$('grab')])for(const n of['pointerup','pointercancel'])el.addEventListener(n,()=>{if(held?.on){if(held.t){track.slid=true;setTimeout(()=>track.slid=false)}else if(performance.now()-held.lt<80&&!still.matches&&Math.abs(held.v)>1)vel=clamp(held.v,-40,40);else settle()}held=null});
+addEventListener('keydown',e=>{
+  if(!W||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;const m={ArrowRight:1,ArrowLeft:-1}[e.key];
+  if(m)go(colAt(clamp(near(pos)+m,0,cols-1)));else if(e.key==='Home')home();else return;stop();vel=0;e.preventDefault();
 });
-const tk=$('ticks'),tg=tk.getContext('2d');
-function drawTicks(){
-  if(!W||!trackW)return;const q=Math.min(devicePixelRatio||1,2),h=44;if(tk.width!==Math.round(trackW*q)||tk.height!==h*q){tk.width=Math.round(trackW*q);tk.height=h*q}
-  const night=frame.n,ink=mix([11,15,24],[246,243,234],night),a=win(),step=trackW<560?1:trackW<900?.5:.25,n=SPAN/step;tg.setTransform(q,0,0,q,0,0);tg.clearRect(0,0,trackW,h);tg.lineCap='round';
-  const cx=(hand-a)/SPAN*trackW,blue=mix([31,120,230],[114,181,255],night);
-  for(let i=0;i<=n;i++){const x=1+i/n*(trackW-2),near=Math.exp(-((x-cx)**2)/(trackW<900?900:1500)),p=a+i*step,wet=at('_rain',p)+at('_snow',p)>.2,l=9+near*17;
-    tg.strokeStyle=rgb(wet?blue:ink,wet?.55+near*.45:.24+near*.7);tg.lineWidth=1.500+near*.5;tg.beginPath();tg.moveTo(x,h/2-l/2);tg.lineTo(x,h/2+l/2);tg.stroke()}
-  for(const e of suns()){const x=1+(e.p-a)/SPAN*(trackW-2);if(x<3||x>trackW-3)continue;tg.fillStyle=rgb(mix([226,128,20],[255,186,92],night));tg.beginPath();tg.arc(x,h-4,3,Math.PI,0);tg.fill();tg.fillRect(x-5,h-3.500,10,1.200)}
-  tg.strokeStyle=rgb(mix([229,56,59],[255,90,82],night));tg.lineWidth=2.500;tg.beginPath();tg.moveTo(clamp(cx,1,trackW-1),h/2-16);tg.lineTo(clamp(cx,1,trackW-1),h/2+16);tg.stroke();
-  const b=$('bub');b.style.transform=`translateX(${clamp(cx-bubW/2,0,trackW-bubW).toFixed(1)}px)`;
+function drawPill(){if(W)$('pill').style.transform=`translateX(${(clamp(toCol(hand),0,cols-1)*rowW/cols).toFixed(1)}px)`}
+const MOON='<path d="M19.500 14.200A8 8 0 0 1 9.800 4.500a8 8 0 1 0 9.700 9.700z" fill="var(--moon)"/>';
+const isUp=p=>bodies(unix(p),place.lat,place.lon).sun.alt>-.8;
+function hourIcon(c,up){const k=kind(c);return up||k!=='sun'&&k!=='part'?icon(c):icon(c).replace(/<circle[^>]*>/,k==='sun'?MOON:`<g transform="translate(7.500 -2.500) scale(.8)">${MOON}</g>`)}
+function fillRow(){
+  let h='';for(let i=0;i<cols;i++){const p=colAt(i),live=Math.abs(p-nowPos())<.1,s=sample(p,live),t=live?'Now':F.hour(unix(Math.round(p))),r=s.code>=51&&s.prob>=10?Math.round(s.prob)+'%':'';
+    h+=`<button data-i="${i}" aria-label="${esc(`${t}, ${deg(s.temp)} degrees, ${wordOf(s.code,s.cc,s.deep)}${r&&', '+r+' chance'}`)}"><span>${esc(t)}</span>${hourIcon(s.code,isUp(p))}<b>${deg(s.temp)}°</b><small>${r}</small></button>`}
+  html('row',h);row.classList.toggle('dry',!h.includes('% chance'));
+  const on=near(pos);[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===on));
 }
-let bubW=50;
 
 /* ---------- words ---------- */
 function story(p,live){
@@ -652,12 +648,10 @@ function setLine(t,words){
 let sky0=null,told=false;
 function render(){
   if(!W)return;quiet=0;told=false;const s=sample(pos),d=dayIndex(pos),day=W.d,up=bodies(unix(pos),place.lat,place.lon).sun.alt>-.8;
-  setTemp(deg(s.temp)+'°');sky0=s.code===0&&up?'Sunny':wordOf(s.code,s.cc,s.deep);if($('cond').textContent!==sky0)$('cond').textContent=sky0;
-  const sun=sunNear(pos,.13),t=dayIndex(nowPos()),q=unix(Math.round(pos*4)/4),label=atNow?'Now':(d===t?'':(d===t+1?'Tom':F.day(q))+' ')+(sun?sun.n+' '+F.clock(sun.t):Math.abs(q/3600%1)<1e-6||!F.clock(q).includes(':')?F.hour(q):F.clock(q));
-  if($('bub').textContent!==label){$('bub').textContent=label;bubW=$('bub').offsetWidth}
+  setTemp(deg(s.temp)+'°');sky0=s.code===0&&up?'Sunny':wordOf(s.code,s.cc,s.deep);
+  const t=dayIndex(nowPos()),q=unix(Math.round(pos)),label=atNow?'now':(d===t?'':d===t+1?'tomorrow ':F.long(q)+' ')+'at '+F.hour(q);html('cond',`${esc(sky0)} <span>${esc(label)}</span>`);$('back').hidden=atNow;fillRow();
   const[v,u]=speed(s.wind);
   html('facts',`<span>High <b>${deg(day.temperature_2m_max[d])}°</b></span><span>Low <b>${deg(day.temperature_2m_min[d])}°</b></span><span>Rain <b>${Math.round(s.prob)}%</b></span><span>Wind <b>${v} ${u}</b></span>`);
-  track.setAttribute('aria-valuenow',(pos-win()).toFixed(1));track.setAttribute('aria-valuetext',`${label}, ${deg(s.temp)} degrees, ${sky0}`);setPlay(playing);
   document.querySelectorAll('#days button').forEach((b,i)=>b.setAttribute('aria-pressed',i===d));
   const i=A?Math.round((unix(pos)-A.time[0])/3600):-1,aq=A?.us_aqi[i],uv=Math.round(s.uv),k=s.vis==null?null:s.vis/(imperial?1609:1000);
   html('extra',[['Feels like',deg(s.feels)+'°'],['Air',aq==null?(airWait?'Checking':'No data yet'):`${Math.round(aq)} ${AQW[AQ.findIndex(a=>aq<=a)]}`],['UV index',`${uv} ${uv<3?'Low':uv<6?'Moderate':uv<8?'High':'Very high'}`],['Humidity',Math.round(s.hum)+'%'],['Wind from',COMP[Math.round(s.dir/45)%8]],['Visibility',k==null?'No data':`${k<10?k.toFixed(1):Math.round(k)} ${imperial?'mi':'km'}`],['Sunrise',esc(F.clock(day.sunrise[d]))],['Sunset',esc(F.clock(day.sunset[d]))]].map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''));
@@ -678,13 +672,13 @@ function frame(ms){
   if(!lite&&raw<400&&ms>2500){slow=lerp(slow,raw>21?1:0,.04);if(slow>.4){lite=true;size()}}   // slower machine: same look, fewer pixels
   if(W){
     if(playing){const p=pos+dt*lerp(2.600,.85,smooth(-11,-5,frame.s.a)*(1-smooth(7,14,frame.s.a)));   // linger on sunrise and sunset
-      if(p>=win()+SPAN){go(win()+SPAN);setPlay(false)}else if(ms-textAt>70){textAt=ms;go(p);atNow=false}else pos=p}
-    else if(vel){pos=clamp(pos+vel*dt,win(),win()+SPAN);vel*=Math.exp(-dt*3.600);if(Math.abs(vel)<.25)vel=0;if(ms-textAt>70||!vel){textAt=ms;go(pos)}}
+      if(p>=end()){go(end());setPlay(false)}else if(ms-textAt>70){textAt=ms;go(p);atNow=false}else pos=p}
+    else if(vel){pos=clamp(pos+vel*dt,win(),end());vel*=Math.exp(-dt*3.600);if(Math.abs(vel)<.25)vel=0;if(!vel)settle();else if(ms-textAt>70){textAt=ms;go(pos)}}
   }
   // everything glides toward the chosen time; long jumps skip whole days so the sky never strobes
   let gap=W?pos-skyPos:0;if(Math.abs(gap)>24){skyPos=clamp(skyPos+Math.trunc(gap/24)*24,0,W.n-1);gap=pos-skyPos}
   const e=still.matches?1:1-Math.exp(-dt*6.500);skyPos+=gap*e;const moving=Math.abs(gap)>.004||playing||vel;
-  hand=W?(Math.abs(pos-hand)>60?pos:hand+(pos-hand)*(still.matches?1:1-Math.exp(-dt*18))):0;
+  hand=W?(Math.abs(pos-hand)>60?pos:hand+(pos-hand)*(still.matches?1:1-Math.exp(-dt*11))):0;
   const s=skyAt(W?clamp(skyPos,0,W.n-1):0,!!W&&atNow&&Math.abs(gap)<.1);
   if(frame.s&&!still.matches)for(const k of['cover','rain','snow','fog','storm','wind','halo','deep','lo','mi','hi'])s[k]=lerp(frame.s[k],s[k],1-Math.exp(-dt*(k==='cover'?1.700:3.500)));
   else if(!frame.born&&!still.matches){frame.born=true;s.cover=0}   // the first clouds gather as the page opens
@@ -693,7 +687,7 @@ function frame(ms){
   const dark=s.a<-2.500;if(dark!==frame.dark){frame.dark=dark;document.documentElement.classList.toggle('night',dark);if(frame.n==null)frame.n=+dark}
   const n0=frame.n;frame.n=still.matches?+dark:clamp(frame.n+(dark?1:-1)*dt*1.700);const turning=frame.n!==n0;
   quiet+=dt;if(W&&sky0){const busy=!!(moving||held);$('say').classList.toggle('off',busy);if(!busy&&!told&&quiet>.3){told=true;setLine(story(pos,atNow),true)}}
-  if(W&&(moving||turning||Math.abs(pos-hand)>.002||dirty))drawTicks();
+  if(W&&(moving||turning||Math.abs(pos-hand)>.002||dirty))drawPill();
   drawFall(s,still.matches?0:dt);
   if(s.storm>.5&&!still.matches&&ms>nextFlash){flash=1;bolt=[.12+Math.random()*.76,edge*(.18+Math.random()*.42),.20+Math.random()*.16];nextFlash=ms+5000+Math.random()*8000;again=ms+90+Math.random()*120}if(again&&ms>again){again=0;flash=Math.max(flash,.6+Math.random()*.4)}flash=flash<.01?0:flash*Math.exp(-dt*6);
   const wait=moving||turning||flash||dirty?(lite&&!dirty?24:0):still.matches?1e9:lite?24:12;if(ms-drawn<wait)return;
@@ -706,8 +700,8 @@ function land(day,night){
   for(let i=0;i<=12;i++){const t=i/12;g.addColorStop(t,rgb(c,t*t*t*(t*(t*6-15)+10)))}cx.fillStyle=g;cx.fillRect(0,y,w,b-y+1);cx.fillStyle=rgb(c);cx.fillRect(0,Math.floor(b),w,h);
 }
 function layout(){
-  vw=$('app').clientWidth;const a=$('app').clientHeight||1,n=$('now').offsetHeight,t=$('temp').offsetTop+$('now').offsetTop;edge=vw<=760&&a>560?clamp(($('now').offsetTop+$('line').offsetTop+$('line').offsetHeight*1.250)/a,.42,.72):clamp((t+$('temp').offsetHeight*.55)/a,.42,.72);
-  trackW=track.clientWidth;const r=document.documentElement.style;r.setProperty('--now',n+'px');r.setProperty('--track',(a-($('now').offsetTop+track.parentElement.offsetTop)+36)+'px');bubW=$('bub').offsetWidth;dirty=true;size();drawTicks();
+  vw=$('app').clientWidth;const a=$('app').clientHeight||1,n=$('now').offsetHeight,t=$('temp').offsetTop+$('now').offsetTop;edge=vw<=760&&a>560?clamp(($('now').offsetTop+$('line').offsetTop+$('line').offsetHeight*1.250)/a,.36,.72):clamp((t+$('temp').offsetHeight*.55)/a,.36,.72);
+  rowW=track.clientWidth;const c=vw>760?12:6,r=document.documentElement.style;if(c!==cols){cols=c;if(W){go(pos);settle()}}$('pill').style.width=rowW/cols+'px';r.setProperty('--now',n+'px');r.setProperty('--track',(a-$('now').offsetTop-track.offsetTop)+'px');dirty=true;size();drawPill();
 }
 const ro=new ResizeObserver(layout);ro.observe($('app'));ro.observe($('now'));document.fonts?.ready.then(layout);
 requestAnimationFrame(frame);
@@ -833,7 +827,7 @@ qi.onkeydown=e=>{
 addEventListener('keydown',e=>{
   if(dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='/'){e.preventDefault();openSearch()}
-  else if(e.key===' '&&(document.activeElement===document.body||document.activeElement===track)&&W){e.preventDefault();$('play').click()}
+  else if(e.key===' '&&(document.activeElement===document.body||false)&&W){e.preventDefault();playing?(stop(),settle()):setPlay(true)}
 });
 start();
 </script>
