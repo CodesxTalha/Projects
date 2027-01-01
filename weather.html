@@ -39,21 +39,16 @@ header button{pointer-events:auto}
 #now{position:absolute;inset:auto 0 0;padding:0 var(--pad) max(14px,env(safe-area-inset-bottom,0px));pointer-events:none}
 #now button,#track{pointer-events:auto}
 /* one row: how warm, what it is doing, the figures. Then one fine strip, edge to edge */
-.read{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:32px}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:32px}
 h1{position:relative;display:flex;font-size:clamp(96px,20vh,184px);line-height:.76;font-weight:400;letter-spacing:-.065em;margin-left:-.05em;transition:color .2s .19s}
 h1 .d{position:relative;display:inline-block}
-#line{text-align:center;font-size:clamp(20px,1.6vw,25px);line-height:1.3;font-weight:500;letter-spacing:-.022em}
+#line{font-size:clamp(20px,1.6vw,25px);line-height:1.3;font-weight:500;letter-spacing:-.022em}
 #cond{transition:color .2s .19s}#cond span{font-weight:400}#cond i{font-style:normal;white-space:nowrap}#say{font-weight:400;font-size:17px;line-height:1.4;letter-spacing:-.01em;min-height:1.4em;transition:opacity .35s,color .2s .19s}#say.off{opacity:0}
 #say span span{display:inline-block;white-space:pre}
-#facts{justify-self:end;display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;white-space:nowrap;gap:2px 26px;font-size:15px;line-height:1.55;transition:color .2s .19s}#facts span{display:flex;justify-content:space-between;gap:12px}#facts b{font-weight:600}#facts i{font-style:normal}
-#track{height:104px;margin:clamp(12px,3vh,30px) calc(-1*var(--pad)) 0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#track:active{cursor:grabbing}#track:focus-visible{outline:0}
+#facts{display:flex;align-items:flex-end;gap:36px;font-size:15px;line-height:1.35;white-space:nowrap;transition:color .2s .19s}#facts span,#facts b{display:block}#facts b{font-weight:500;font-size:20px;letter-spacing:-.015em}#facts i{display:none}#swap{pointer-events:auto;font-size:15px;line-height:27px;padding:10px 0 0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+#track{height:132px;margin:clamp(16px,4vh,40px) calc(-1*var(--pad)) 0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#track:active{cursor:grabbing}#track:focus-visible{outline:0}
 #bars{display:block;width:100%;height:100%}
 .tools #back{display:block;width:auto;padding:0 14px;border-radius:22px;white-space:pre}.tools [hidden]{display:none}
-/* ten days in one plain row; the one you are in is bold */
-#days{display:grid;grid-template-columns:repeat(10,auto);justify-content:space-between;margin:10px -8px 0}
-#days button{display:flex;gap:7px;padding:10px 8px;font-size:15px;line-height:1.2;white-space:nowrap;transition:color .2s .19s}#days button:hover .w{text-decoration:underline;text-underline-offset:4px}
-#days b{font-weight:400}#days .wet{color:var(--blue)}#days [aria-pressed=true] .w,#days [aria-pressed=true] b{font-weight:600}
-
 dialog{border:0;padding:0;width:min(520px,calc(100vw - 32px));margin:max(9vh,16px) auto auto;border-radius:28px;background:var(--card);color:var(--ink);box-shadow:0 30px 100px rgba(8,16,40,.32);max-height:min(620px,84dvh);overflow:auto}
 dialog::backdrop{background:rgba(10,18,40,.28);animation:fade .4s}
 dialog[open]{animation:rise .5s var(--ease)}
@@ -67,16 +62,13 @@ dialog[open]{animation:rise .5s var(--ease)}
 .opt small{font-size:14px;font-weight:400;color:var(--soft)}.del{width:48px;border-radius:16px;color:var(--soft);display:grid;place-items:center}
 .msg,.src{padding:12px 26px 18px;color:var(--soft);font-size:14px}.src a{color:inherit}
 #now{transition:opacity .9s,transform 1.1s var(--ease)}body.wait #now{opacity:0;transform:translateY(16px)}
-@media(max-width:1100px){#days{grid-template-columns:repeat(10,minmax(0,1fr));margin:4px -8px 0}#days button{width:100%;display:grid;justify-items:center;gap:3px;padding:6px 0}}
-@media(max-width:900px) and (min-height:561px){.read{grid-template-columns:auto minmax(0,1fr);gap:20px 28px}#line{text-align:left}#facts{grid-column:1/-1;justify-self:stretch;grid:auto/repeat(4,auto);justify-content:space-between;gap:8px 10px}}
+@media(max-width:1000px) and (min-height:561px){.read{grid-template-columns:auto minmax(0,1fr);gap:22px 28px}#facts{grid-column:1/-1;justify-content:space-between;gap:10px}}
 @media(max-width:760px){
   .read{grid-template-columns:auto minmax(0,1fr);gap:18px 20px}h1{font-size:clamp(84px,13vh,112px)}#line{text-align:left;font-size:19px;line-height:1.22}#say{font-size:15px;line-height:1.3;min-height:2.6em;margin-top:3px}
-  #facts{font-size:14px;line-height:1.3}#back span{display:none}#back{text-transform:capitalize}.tools #back{padding:0 9px}.tools{gap:0}#cond,#say{text-wrap:balance}
-  #facts span,#facts b{display:block}#facts i{display:none}
-  #days button{font-size:14px}#days .w{font-size:13px;letter-spacing:-.02em}
+  #facts{font-size:14px}#facts b{font-size:17px}#swap{font-size:14px;line-height:23px}#back span{display:none}#back{text-transform:capitalize}.tools #back{padding:0 9px}.tools{gap:0}#cond,#say{text-wrap:balance}
 }
-@media(max-height:560px){h1{font-size:72px}header{padding-top:8px}#note{top:50px}#line{font-size:18px}#say{font-size:15px}#facts{font-size:13px;line-height:1.4}.read{gap:20px}#track{height:88px;margin-top:4px}#now{padding-bottom:4px}#days{margin-top:0}#days button{display:flex;justify-content:center;padding:6px 0;gap:6px;font-size:14px}#days .l{display:none}#facts i{display:none}}
-@media(max-width:380px){#days .w{font-size:12px;letter-spacing:-.04em}#facts{font-size:13px}}
+@media(max-height:560px){h1{font-size:72px}header{padding-top:8px}#note{top:50px}#line{font-size:18px}#say{font-size:15px}#facts{font-size:14px;gap:24px}#facts b{font-size:17px}.read{gap:20px}#track{height:116px;margin-top:10px}#now{padding-bottom:4px}}
+@media(max-width:380px){#facts{font-size:13px}#facts b{font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -89,9 +81,8 @@ dialog[open]{animation:rise .5s var(--ease)}
   </header>
   <p id="note" role="status" hidden></p>
   <section id="now" aria-label="Weather">
-    <div class="read"><h1 id="temp" aria-label=""></h1><div id="line"><p id="cond"></p><p id="say"><span></span></p></div><p id="facts"></p></div>
+    <div class="read"><h1 id="temp" aria-label=""></h1><div id="line"><p id="cond"></p><p id="say"><span></span></p></div><div id="facts"></div></div>
     <div id="track" role="slider" tabindex="0" aria-label="Hour" aria-valuemin="0" aria-valuenow="0"><canvas id="bars"></canvas></div>
-    <ol id="days" aria-label="Ten days"></ol>
   </section>
 </div>
 <dialog id="dlg" aria-label="Find a place">
@@ -562,7 +553,7 @@ function drawFall(s,dt){
     else{const size=lerp(.0011,.0029,big)*q.s*k,wd=Math.max(1.250,size),a=255*fade*air*con*bright*q.a*(q.f<3?lerp(.30,.46,big):lerp(.48,1.100,big))*(.40+.60*Math.min(1,size/1.250*1.600));streak(x0,y0,x,y,wd,Math.min(170,a),col,w,h)}}
   fx.putImageData(rim,0,0)}
 /* ---------- time ---------- */
-/* All ten days as one strip of fine lines, two to the hour, as tall as it is warm. It slides under the middle of the screen; the bar there is the hour you see. */
+/* All ten days as one strip of fine lines, one to the hour, as tall as it is warm. It slides under the middle of the screen; the bar there is the hour you see. */
 const track=$('track'),bars=$('bars'),tg=bars.getContext('2d');let winU=0,trackW=0,hand=0,vel=0,quiet=0,playEnd=0,pph=20;   // eased position, fling speed, pixels per hour
 const end=()=>W.n-1;
 function go(p,live=false){pos=clamp(p,0,end());atNow=live||Math.abs(pos-nowPos())<.1;if(atNow)pos=nowPos();render()}
@@ -584,30 +575,33 @@ addEventListener('keydown',e=>{
   if(!W||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;const m={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:24,PageDown:-24}[e.key];
   if(m){go(Math.round(pos)+m);settle()}else if(e.key==='Home')home();else return;stop();vel=0;e.preventDefault();
 });
-// each quarter of a day in words: when, and what the weather does in it
+// each day and each night in words: its name, how warm or cold it gets, and what the weather does
 function spells(){
-  if(spells.w===W)return spells.l;spells.w=W;const l=[],c=W.h.weather_code,t=dayIndex(nowPos());
-  for(let a=0;a<W.n-2;a+=6){const b=Math.min(a+6,W.n),n={};let wet='',mm=0,pr=0,k=0;
-    for(let i=a;i<b;i++){const x=c[i]??0;if(x>=51){k++;pr=Math.max(pr,W.h.precipitation_probability[i]??0);const w=x>=95?'Storms':isSnow(x)?'Snow':x>=61?'Rain':'Drizzle';if(!wet||w==='Storms'||wet==='Drizzle')wet=w}
-      const up=bodies(unix(i+.5),place.lat,place.lon).sun.alt>0,w=x>=45?'Foggy':x===3||x===2&&W.h.cloud_cover[i]>=65?'Cloudy':x===2?'Fair':up?'Sunny':'Clear';n[w]=(n[w]||0)+1}
-    const q=(a/6)%4,d=dayIndex(a+2),name=['night','morning','afternoon','evening'][q],word=k>1||wet==='Storms'?({Storms:'Stormy',Snow:'Snowy',Rain:'Rainy',Drizzle:'Damp'})[wet]:Object.keys(n).sort((x,y)=>n[y]-n[x])[0];
-    l.push({a,b,text:`${word} ${q===1&&d!==t?F.day(unix(a+2))+' ':''}${name}`,pr:k>1&&pr>=10?` ${Math.round(pr)}%`:'',wet:k>1})}
+  if(spells.w===W)return spells.l;spells.w=W;const l=[],c=W.h.weather_code,T=W.h.temperature_2m,t=dayIndex(nowPos());
+  for(let m=1;m<W.n;m+=12){const a=Math.max(0,m-6),b=Math.min(m+6,W.n),night=m%24===1,n={};let wet='',pr=0,k=0,v=null;if(b-a<4)continue;
+    for(let i=a;i<b;i++){const x=c[i]??0;if(T[i]!=null)v=v==null?T[i]:night?Math.min(v,T[i]):Math.max(v,T[i]);
+      if(x>=51){k++;pr=Math.max(pr,W.h.precipitation_probability[i]??0);const w=x>=95?'Storms':isSnow(x)?'Snow':x>=61?'Rain':'Drizzle';if(!wet||w==='Storms'||wet==='Drizzle')wet=w}
+      const w=x>=45?'Fog':x===3||x===2&&W.h.cloud_cover[i]>=65?'Cloudy':x===2?'Partly cloudy':night?'Clear':'Sunny';n[w]=(n[w]||0)+1}
+    const d=dayIndex(Math.min(night?m-2:m,W.n-1)),rain=k>1||wet==='Storms';if(v==null)continue;
+    l.push({a,b,m,name:night?(m>1&&d===t?'Tonight':'Night'):d===t?'Today':F.day(unix(m)),v,wet:rain,what:rain?wet+(pr>=10?` ${Math.round(pr)}%`:''):Object.keys(n).sort((x,y)=>n[y]-n[x])[0]})}
   return spells.l=l}
 function drawBars(){
   if(!W||trackW<2)return;const q=Math.min(devicePixelRatio||1,2),H=track.clientHeight,w=trackW,cw=Math.round(w*q),ch=Math.round(H*q);if(bars.width!==cw||bars.height!==ch){bars.width=cw;bars.height=ch}
-  const n=frame.n??0,ink=mix([11,15,24],[246,243,234],n),blue=mix([28,108,230],[116,184,255],n),T=W.h.temperature_2m,mid=w/2,base=H-36,span=mid/pph+1;
+  const n=frame.n??0,ink=mix([11,15,24],[246,243,234],n),blue=mix([28,108,230],[116,184,255],n),T=W.h.temperature_2m,mid=w/2,base=H-60,span=mid/pph+1;
   if(drawBars.w!==W){drawBars.w=W;let a=1e9,b=-1e9;for(let i=0;i<W.n;i++)if(T[i]!=null){a=Math.min(a,T[i]);b=Math.max(b,T[i])}drawBars.r=[a,Math.max(b-a,6)]}
   const[lo,ra]=drawBars.r,edgeF=x=>smooth(0,w*.10,Math.min(x,w-x));
   tg.setTransform(q,0,0,q,0,0);tg.clearRect(0,0,w,H);tg.lineCap='round';
-  for(let k=Math.max(0,Math.ceil((hand-span)*2));k<=Math.min(end()*2,(hand+span)*2);k++){
-    const p=k/2,d=p-hand,x=mid+d*pph,near=Math.exp(-d*d*9),lift=Math.exp(-d*d*.22),f=edgeF(x);if(f<=.01)continue;
+  for(let p=Math.max(0,Math.ceil(hand-span));p<=Math.min(end(),hand+span);p++){
+    const d=p-hand,x=mid+d*pph,near=Math.exp(-d*d*5),lift=Math.exp(-d*d*.06),f=edgeF(x);if(f<=.01)continue;
     const i=Math.min(end(),Math.floor(p)),h=5+(at('temperature_2m',p)-lo)/ra*(base-30)+lift*7+near*10,wet=W.h.weather_code[i]>=51&&(W.h.precipitation[i]??0)>=.05;
     tg.strokeStyle=rgb(mix(wet?blue:ink,ink,near),f*lerp(wet?.9:.34+lift*.2,1,near));tg.lineWidth=1.500+near;tg.beginPath();tg.moveTo(x,base);tg.lineTo(x,base-h);tg.stroke()}
   const fs=w<700?14:15,here=Math.round(hand),ft=k=>`${k} ${fs}px Geist,system-ui,-apple-system,"Segoe UI",sans-serif`;tg.textAlign='center';tg.textBaseline='alphabetic';
-  for(const s of spells()){const x=mid+((s.a+s.b-1)/2-hand)*pph;if(x<0||x>w)continue;const on=here>=s.a&&here<s.b,m=w<700?s.text:s.text+s.pr;tg.font=ft(600);const f=smooth(4,30,Math.min(x,w-x)-tg.measureText(m).width/2);if(f<=.01)continue;
-    tg.globalAlpha=f;tg.fillStyle=rgb(s.wet?mix([18,96,206],[140,196,255],n):ink);tg.font=ft(on?600:400);tg.fillText(m,x,H-9)}
+  for(const s of spells()){const x=mid+(s.m-hand)*pph;if(x<-90||x>w+90)continue;const on=here>=s.a&&here<s.b,top=`${s.name}  ${deg(s.v)}°`;tg.font=ft(600);const f=smooth(4,34,Math.min(x,w-x)-Math.max(tg.measureText(top).width,tg.measureText(s.what).width)/2);if(f<=.01)continue;
+    tg.globalAlpha=f;tg.fillStyle=rgb(ink);tg.font=ft(on?600:400);tg.fillText(top,x,H-30);tg.font=ft(400);if(s.wet)tg.fillStyle=rgb(mix([18,96,206],[140,196,255],n));tg.fillText(s.what,x,H-9)}
   tg.globalAlpha=1;
 }
+
+const facts=$('facts');facts.more=false;facts.onclick=e=>{if(!W||e.target.id!=='swap')return;facts.more=!facts.more;render();$('swap').focus({preventScroll:true})};
 
 /* ---------- words ---------- */
 function story(p,live){
@@ -647,15 +641,12 @@ function render(){
   setTemp(deg(s.temp)+'°');sky0=s.code===0&&up?'Sunny':wordOf(s.code,s.cc,s.deep);
   const t=dayIndex(nowPos()),q=unix(Math.round(pos)),label=atNow?'now':(d===t?'':d===t+1?'tomorrow ':F.long(q)+' ')+'at '+F.hour(q);html('cond',`${esc(sky0)} <span>${esc(label).replace(/at .*/,'<i>$&</i>')}</span>`);$('back').hidden=atNow;track.setAttribute('aria-valuemax',end());track.setAttribute('aria-valuenow',Math.round(pos));track.setAttribute('aria-valuetext',`${deg(s.temp)} degrees, ${sky0} ${label}`);
   const[v,u]=speed(s.wind);
-  document.querySelectorAll('#days button').forEach((b,i)=>b.setAttribute('aria-pressed',i===d));
   const i=A?Math.round((unix(pos)-A.time[0])/3600):-1,aq=A?.us_aqi[i],uv=Math.round(s.uv),k=s.vis==null?null:s.vis/(imperial?1609:1000);
-  html('facts',[['Feels like',deg(s.feels)+'°'],['Rain',Math.round(s.prob)+'%'],['Wind',`${v} ${u}<i> ${COMP[Math.round(s.dir/45)%8]}</i>`],['Humidity',Math.round(s.hum)+'%'],['Sunrise',esc(F.clock(day.sunrise[d]))],['Sunset',esc(F.clock(day.sunset[d]))],['UV',`${uv}<i> ${uv<3?'Low':uv<6?'Moderate':uv<8?'High':'Very high'}</i>`],['Air',aq==null?(airWait?'…':'No data'):`${Math.round(aq)}<i> ${AQW[AQ.findIndex(a=>aq<=a)]}</i>`]].map(r=>`<span>${r[0]} <b>${r[1]}</b></span>`).join(''));
+  html('facts',(facts.more?[['Humidity',Math.round(s.hum)+'%'],['UV',`${uv}<i> ${uv<3?'Low':uv<6?'Moderate':uv<8?'High':'Very high'}</i>`],['Air',aq==null?(airWait?'…':'No data'):`${Math.round(aq)}<i> ${AQW[AQ.findIndex(a=>aq<=a)]}</i>`],['Sunrise',esc(F.clock(day.sunrise[d]))]]:[['Feels like',deg(s.feels)+'°'],[isSnow(W.h.weather_code[Math.round(pos)])||s.temp<0?'Snow':'Rain',Math.round(s.prob)+'%'],['Wind',`${v} ${u}<i> ${COMP[Math.round(s.dir/45)%8]}</i>`],['Sunset',esc(F.clock(day.sunset[d]))]]).map(r=>`<span>${r[0]}<b>${r[1]}</b></span>`).join('')+`<button id="swap">${facts.more?'Less':'More'}</button>`);
   peak=Math.max(20,...[10,11,12,13,14].map(h=>bodies(day.time[d]+h*3600,place.lat,place.lon).sun.alt));
 }
 function renderDays(){
   const d=W.d,t=dayIndex(nowPos());shown='';lineT='';
-  $('days').innerHTML=d.time.map((x,i)=>`<li><button class="${d.weather_code[i]>=51?'wet':''}" aria-label="${esc(i===t?'Today':F.long(x))}, ${CODES[d.weather_code[i]]??''}, high ${deg(d.temperature_2m_max[i])}, low ${deg(d.temperature_2m_min[i])}"><span class="w">${i===t?'Today':esc(F.day(x))}</span><b>${deg(d.temperature_2m_max[i])}°</b><span class="l">${deg(d.temperature_2m_min[i])}°</span></button></li>`).join('');
-  document.querySelectorAll('#days button').forEach((b,i)=>b.onclick=()=>pickDay(i));
 }
 
 /* ---------- frame loop ---------- */
@@ -694,7 +685,7 @@ function land(day,night){
 }
 function layout(){
   vw=$('app').clientWidth;const a=$('app').clientHeight||1;edge=clamp(($('temp').offsetTop+$('now').offsetTop+$('temp').offsetHeight*.55)/a,.36,.76);
-  trackW=track.clientWidth;pph=vw>760?clamp(vw/54,25,34):20.500;dirty=true;size();drawBars();
+  trackW=track.clientWidth;pph=vw>760?clamp(vw/110,12,16):11;dirty=true;size();drawBars();
 }
 const ro=new ResizeObserver(layout);ro.observe($('app'));ro.observe($('now'));document.fonts?.ready.then(layout);
 requestAnimationFrame(frame);
